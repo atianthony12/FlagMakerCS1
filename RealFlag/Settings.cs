@@ -71,6 +71,13 @@ namespace RealFlag
         public static BoolSetting FreezeWhenPaused { get; private set; }
 
         /// <summary>
+        /// The flag being placed and the selected one are drawn Flat, whatever their Motion, so the
+        /// design can be seen whole (the author, 2026-11-29); each moves as its design says again
+        /// once placed or let go. Only the drawing: the design kept is the player's.
+        /// </summary>
+        public static BoolSetting FreezeDesigning { get; private set; }
+
+        /// <summary>
         /// How wet the flags get in the rain, 0..1 of the game's ground wetness (the author,
         /// 2026-11-11: "in rain, the flags look too wet ... by default it's around 10-20%"): the
         /// shader's RFWetness times this (_RFWetScale, set every frame by FlagRenderer.SetSun).
@@ -415,6 +422,7 @@ namespace RealFlag
             /// <summary>Frosted glass (ModsLibCS1.UI.Skin.Frosted), as in Volumetric Weather and Real Glass.</summary>
             public const int PanelSkin = 3;
             public const bool FreezeWhenPaused = true;
+            public const bool FreezeDesigning = true;
 
             /// <summary>15% of the ground's wetness (the author: "by default it's around 10-20%"; all of it before 2026-11-11).</summary>
             public const float RainWetness = 0.15f;
@@ -616,6 +624,7 @@ namespace RealFlag
                 Language = new IntSetting("Language", Defaults.Language);
                 PanelSkin = new IntSetting("PanelSkin", Defaults.PanelSkin);
                 FreezeWhenPaused = new BoolSetting("FreezeWhenPaused", Defaults.FreezeWhenPaused);
+                FreezeDesigning = new BoolSetting("FreezeDesigning", Defaults.FreezeDesigning);
                 RainWetness = new FloatSetting("RainWetness", Defaults.RainWetness);
                 ClothDetail = new IntSetting("ClothDetail", Defaults.ClothDetail);
                 SelfCollision = new BoolSetting("SelfCollision", Defaults.SelfCollision);

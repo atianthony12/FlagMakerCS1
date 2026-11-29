@@ -251,6 +251,7 @@ Maker).
 | **Shared motion** | On by default. When lots of similar flags are on screen, the smaller ones share one cloth's movement, each with its own timing, to save CPU. |
 | **CPU threads for cloth** | Auto, or 1 to 16. More threads let more flags move at full detail. |
 | **Freeze flags when paused** | Flags stop moving while the game is paused. A flag you move, rotate or edit still comes to life, then settles again. |
+| **Freeze flags when designing** | On by default. The flag you are placing and the one you have selected hang Flat, so you see the whole design. They move again once placed or deselected. |
 
 The mod's options also have **Where to show mod icon** (Unified UI, a button of its own on the
 Toolbar that you can drag anywhere, or Never, since the key still opens the panel), **Panel look**

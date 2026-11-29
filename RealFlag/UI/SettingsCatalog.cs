@@ -2304,6 +2304,20 @@ namespace RealFlag.UI
                 AfterChange = State("flags stop while the game is paused", OnOff(Settings.FreezeWhenPaused)),
             });
 
+            // The flag in hand held Flat (the author, 2026-11-29: "frozen as it is in the Flat motion,
+            // so the user can preview what the flag looks like"): the one being placed and the
+            // selected one (FlagRenderer.Shown).
+            Add(new Row
+            {
+                Kind = RowKind.Toggle,
+                Panel = PanelPage.Settings,
+                Options = OptionsPage.General,
+                Group = "Flags",
+                Bool = Settings.FreezeDesigning,
+                DefaultBool = Settings.Defaults.FreezeDesigning,
+                AfterChange = State("the flag being placed or edited is held flat", OnOff(Settings.FreezeDesigning)),
+            });
+
             // Wet in the rain (the author, 2026-11-11: "in rain, the flags look too wet. Maybe we can
             // have a slider in the Settings tab, and by default it's around 10-20%"): the share of
             // the game's ground wetness the cloth takes (the shader's _RFWetScale).

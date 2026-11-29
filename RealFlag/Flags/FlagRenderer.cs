@@ -11,7 +11,12 @@ namespace RealFlag.Flags
     {
         /// <summary>The prop's index; 0 for the placement ghost.</summary>
         public uint Prop;
+
+        /// <summary>The design as it is drawn: <see cref="Design"/>, or it held Flat while in the player's hand (FlagRenderer.Shown).</summary>
         public FlagSpec Spec;
+
+        /// <summary>The flag's own design, as the registry has it: what the panel, the list and its loop go by.</summary>
+        public FlagSpec Design;
         public FlagCloth Cloth;
         public FlagMesh Mesh;
 
@@ -1551,7 +1556,7 @@ namespace RealFlag.Flags
                 Log.Msg("flags: flag prop #" + prop + " had no design; given the new flag's (" + spec.Describe() + ")");
             }
 
-            var f = new FlagInstance { Prop = prop, Spec = spec };
+            var f = new FlagInstance { Prop = prop, Spec = Shown(spec, prop == FlagEditor.Selected), Design = spec };
             _byProp[prop] = f;
             _flags.Add(f);
 
@@ -1590,8 +1595,13 @@ namespace RealFlag.Flags
                 }
 
                 FlagSpec spec;
-                if (FlagRegistry.TryGet(f.Prop, out spec) && !Same(spec, f.Spec))
-                    SetSpec(f, spec);
+                if (FlagRegistry.TryGet(f.Prop, out spec))
+                {
+                    f.Design = spec;
+                    FlagSpec shown = Shown(spec, f.Prop == FlagEditor.Selected);
+                    if (!Same(shown, f.Spec))
+                        SetSpec(f, shown);
+                }
 
                 Place(f, anchor, angle);
                 Cull(f, eye, planes);
@@ -1861,6 +1871,7 @@ namespace RealFlag.Flags
             FlagSpec own = f.Spec;
             own.PoleLength = kept;
             f.Spec = own;
+            f.Design.PoleLength = kept;
 
             FlagSpec stored;
             if (FlagRegistry.TryGet(f.Prop, out stored))
@@ -4585,11 +4596,13 @@ namespace RealFlag.Flags
             // Wanted again next frame if the tool is still placing.
             _ghostWanted = false;
 
+            FlagSpec shown = Shown(_ghostSpec, true);
             if (_ghost == null)
-                _ghost = new FlagInstance { Prop = 0, Spec = _ghostSpec };
+                _ghost = new FlagInstance { Prop = 0, Spec = shown, Design = _ghostSpec };
 
-            if (!Same(_ghostSpec, _ghost.Spec))
-                SetSpec(_ghost, _ghostSpec);
+            _ghost.Design = _ghostSpec;
+            if (!Same(shown, _ghost.Spec))
+                SetSpec(_ghost, shown);
 
             Place(_ghost, _ghostAnchor, _ghostAngle);
             _ghost.Distance = Vector3.Distance(eye, _ghostAnchor);
@@ -4599,6 +4612,23 @@ namespace RealFlag.Flags
             ChooseDetail(_ghost);
             ChooseRefine(_ghost);
             UpdatePole(_ghost, planes);
+        }
+
+        /// <summary>
+        /// A design as it is drawn: held Flat while it is in the player's hand -- being placed (the
+        /// ghost, Line Tool's row) or selected -- and "Freeze flags when designing" is on (the author,
+        /// 2026-11-29: "so the user can preview what the flag looks like"), else as it is. Only the
+        /// drawn copy (FlagInstance.Spec): the registry, the panel and the loop keep the design's
+        /// own Motion, and the flag moves as that says again once placed or let go (SetSpec, as a
+        /// change of Motion in the panel).
+        /// </summary>
+        private static FlagSpec Shown(FlagSpec spec, bool inHand)
+        {
+            if (!inHand || spec.Motion == FlagMotion.Flat || (Settings.FreezeDesigning != null && !Settings.FreezeDesigning.value))
+                return spec;
+
+            spec.Motion = FlagMotion.Flat;
+            return spec;
         }
 
         private void DropGhost()
@@ -4733,7 +4763,7 @@ namespace RealFlag.Flags
             foreach (FlagInstance f in _flags)
             {
                 if (f.HasAnchor)
-                    into.Add(new FlagEntry { Prop = f.Prop, Spec = f.Spec, Anchor = f.Anchor, Angle = f.Angle, Ground = f.Ground });
+                    into.Add(new FlagEntry { Prop = f.Prop, Spec = f.Design, Anchor = f.Anchor, Angle = f.Angle, Ground = f.Ground });
             }
 
             into.Sort((a, b) => a.Prop.CompareTo(b.Prop));
@@ -4744,7 +4774,7 @@ namespace RealFlag.Flags
             FlagInstance f;
             if (prop != 0 && _byProp.TryGetValue(prop, out f) && f.HasAnchor)
             {
-                entry = new FlagEntry { Prop = f.Prop, Spec = f.Spec, Anchor = f.Anchor, Angle = f.Angle, Ground = f.Ground };
+                entry = new FlagEntry { Prop = f.Prop, Spec = f.Design, Anchor = f.Anchor, Angle = f.Angle, Ground = f.Ground };
                 return true;
             }
 

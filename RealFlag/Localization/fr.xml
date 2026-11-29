@@ -464,6 +464,7 @@
 
   <String key="Group.Flags">Drapeaux</String>
   <String key="FreezeWhenPaused.Label">Figer les drapeaux en pause</String>
+  <String key="FreezeDesigning.Label">Figer les drapeaux en création</String>
   <String key="RainWetness.Label">Mouillés sous la pluie</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->

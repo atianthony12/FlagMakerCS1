@@ -9,6 +9,13 @@ development). On the Steam Workshop:
 
 ## 1.0.1 — unreleased
 
+### New
+
+- **Freeze flags when designing** (on by default; the Settings tab and the options page): the flag
+  you are placing and the one you have selected are held **Flat**, whatever their Motion, so you see
+  the whole design while you work on it. Each moves as its Motion says again once placed or let go;
+  a Loop flag's loop is still recorded meanwhile.
+
 ## 1.0.0 — 2026-11-27
 
 The first release.

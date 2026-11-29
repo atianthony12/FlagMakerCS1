@@ -171,10 +171,11 @@ namespace RealFlag.Flags
             if (e != null && !e.Gone && e.Detail == detail && e.SelfCollision == _selfCollision)
                 return e;
 
-            string key = LoopMotion.Key(f.Spec, detail, _selfCollision);
+            // By the design's own (a flag held Flat in the player's hand keeps its loop asked for: Shown).
+            string key = LoopMotion.Key(f.Design, detail, _selfCollision);
             if (!_loops.TryGetValue(key, out e))
             {
-                e = new LoopEntry { Key = key, Spec = f.Spec, Detail = detail, SelfCollision = _selfCollision, Since = now, Wanted = now };
+                e = new LoopEntry { Key = key, Spec = f.Design, Detail = detail, SelfCollision = _selfCollision, Since = now, Wanted = now };
                 _loops[key] = e;
                 _loopList.Add(e);
             }
@@ -201,14 +202,14 @@ namespace RealFlag.Flags
             progress = 0f;
             FlagRenderer r = Instance;
             FlagInstance f;
-            if (r == null || prop == 0 || !r._byProp.TryGetValue(prop, out f) || f.Spec.Motion != FlagMotion.Loop)
+            if (r == null || prop == 0 || !r._byProp.TryGetValue(prop, out f) || f.Design.Motion != FlagMotion.Loop)
                 return LoopState.None;
 
             // As EntryFor finds it: the one kept on the flag while still good, else by its key.
             int detail = LoopMotion.DetailFor(r._finest);
             LoopEntry e = f.LoopWanted;
             if (e == null || e.Gone || e.Detail != detail || e.SelfCollision != r._selfCollision)
-                r._loops.TryGetValue(LoopMotion.Key(f.Spec, detail, r._selfCollision), out e);
+                r._loops.TryGetValue(LoopMotion.Key(f.Design, detail, r._selfCollision), out e);
 
             // None asked for, and none will be while it stays out of sight (WantLoop's own test):
             // a flag picked from the list far off is not said to be recording.
@@ -310,14 +311,16 @@ namespace RealFlag.Flags
         {
             if (f.Loop != null && f.Loop.Gone)
                 f.Loop = null;
-            if (f.Loop == null && f.Spec.Motion != FlagMotion.Loop)
+            // The design's Motion: one held Flat in the player's hand (Shown) keeps its loop asked
+            // for and made, ready when it is let go, and Recapture's words true meanwhile.
+            if (f.Loop == null && f.Design.Motion != FlagMotion.Loop)
                 return;
             if (!f.Visible && f.Pixels < MovePixels)
                 return;
 
             if (f.Loop != null)
                 f.Loop.Wanted = now;
-            if (f.Spec.Motion == FlagMotion.Loop)
+            if (f.Design.Motion == FlagMotion.Loop)
             {
                 LoopEntry e = EntryFor(f, now);
                 e.Wanted = now;

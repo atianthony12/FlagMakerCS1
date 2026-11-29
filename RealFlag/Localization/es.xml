@@ -461,6 +461,7 @@
 
   <String key="Group.Flags">Banderas</String>
   <String key="FreezeWhenPaused.Label">Congelar banderas en pausa</String>
+  <String key="FreezeDesigning.Label">Congelar banderas al diseñar</String>
   <String key="RainWetness.Label">Mojadas con lluvia</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->

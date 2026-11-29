@@ -89,7 +89,7 @@ namespace RealFlag.Flags
             int near = 0;
             foreach (FlagInstance f in _flags)
             {
-                if (f.Spec.Motion != FlagMotion.Waves || f.Prop >= buffer.Length)
+                if (f.Design.Motion != FlagMotion.Waves || f.Prop >= buffer.Length)
                     continue;
 
                 Vector3 p = buffer[f.Prop].Position;
