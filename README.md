@@ -53,6 +53,7 @@ colors or your own pictures, on a flagpole or hanging on its own.
 - Halyard ropes, as thick as you like
 - Your own colors, height and thickness
 - Tilt and lean, for poles on walls
+- Presets: with pole, hanging on wall, banner, or your own
 
 ### Works with
 
@@ -125,7 +126,7 @@ To turn the flag while you place it, right-click (see [Controls](#controls)).
 
 | Setting | What it does |
 | --- | --- |
-| **Preset** | **With pole**, **Hanging on wall** (the pole sticks out of the wall under your mouse) or **Banner** (hangs from an arm on its pole): sets how the flag hangs, its pole and its size in one go, never its design. Change any of those yourself and it shows **Custom**. |
+| **Preset** | **With pole**, **Hanging on wall** (the pole sticks out of the wall under your mouse) or **Banner** (hangs from an arm on its pole), then your own presets: sets how the flag hangs, its pole and its size in one go, never its design. Change any of those yourself and it shows **Custom**. The bookmark button beside it opens the [Presets tab](#the-presets-tab), where you save your own. |
 | **Flagpole** | Opens the Flagpole window, see [Flagpoles](#flagpoles). |
 | **Snapping** | On, the flag stands on whatever is under your mouse: a roof, a road, a bridge or the ground. Off, always on the ground, and nothing snaps to walls or edges.[^snapping] |
 | **Snap to walls** | For a flag on a wall pole: it goes on the wall under your mouse. |
@@ -235,6 +236,22 @@ hold a pose. Switch one back to Waving and it starts flying again from where it 
 - **Go to** (or double-click it in the list) moves the camera to it, **Delete** removes it, and
   **Copy** opens the New flag window with its design, so you can place more like it.
 
+### The Presets tab
+
+Save the New flag window's setup as a preset of your own: how the flag hangs, its whole pole and
+its size, never its design or country, just like the three that come with the mod. Your presets
+show in the **Preset** dropdown after those three.
+
+- Set up the New flag window as you like, open the Presets tab (the bookmark beside **Preset**),
+  type a name and click **Save**.
+- To change one of yours: pick it in the **Preset** dropdown, change what you want, then save it
+  again under the same name.
+- Click a preset in the list to pick it: **Rename** gives it the name you type, **Delete** deletes
+  it. Flags already placed with it stay as they are.
+- The three built-in presets can't be changed, renamed or deleted.
+- **Save** is greyed out while the New flag window's setup is already a preset (the line under the
+  list says which one).
+
 ### Settings
 
 These are on the panel's Settings tab, and also in the mod's options (Pause menu → Options → Flag
@@ -338,6 +355,7 @@ Everything the mod saves is in the game's data folder:
 | `FlagMaker.xml` | Your settings. Delete it (with the game closed) to reset everything. |
 | `FlagMaker\Images` | Your pictures. |
 | `FlagMaker\Patterns.xml` | Your saved patterns. |
+| `FlagMaker\Presets.xml` | Your own presets. |
 
 ### Reporting a bug
 

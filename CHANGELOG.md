@@ -18,6 +18,11 @@ development). On the Steam Workshop:
 - **Snapping** (on by default; the New flag window): on, a new flag stands on whatever is under
   your mouse, as before: a roof, a road, a bridge or the ground. Off, it always stands on the
   ground, and Snap to walls and Snap to edges are greyed out.
+- **Your own presets** (a new Presets tab on the panel, and a bookmark button beside the New flag
+  window's **Preset** dropdown that opens it): save the New flag window's setup (how the flag
+  hangs, its pole and its size, never its design) under a name, then rename or delete it. Your
+  presets show in the dropdown after the three built-in ones, which can't be changed. They are
+  kept in `FlagMaker\Presets.xml`, for every city.
 
 ## 1.0.0 — 2026-11-27
 

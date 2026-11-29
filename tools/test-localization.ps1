@@ -82,7 +82,7 @@ foreach ($b in $blocks) {
     }
     $shown = ($b -match 'Panel = (PanelPage\.|page\b)') -or ($b -match 'Options = OptionsPage\.')
 
-    if ($kind -ne 'Status' -and $kind -ne 'FlagList') {
+    if ($kind -ne 'Status' -and $kind -ne 'FlagList' -and $kind -ne 'PresetList') {
         [void]$needed.Add("$name.Label")
         if ($shown) { [void]$optional.Add("$name.Tooltip") }
     }
@@ -134,7 +134,7 @@ foreach ($enum in @('PanelPage')) {
 
 # Key-shaped literals anywhere in the code ("Status.Flags", "Pattern.Disc"...), including the
 # ones picked by a ?: that a Localization.Get("...") search would miss.
-$prefixes = 'Mod|Tab|Key|Status|Unit|File|Language|Group|ResetAll|Reset|Pattern|WindMode|GameWindNow|Existing|Flag|Tool|Picker|Prop|Colours|DeleteFlag|ClothDetail|ClothThreads|Country|Gizmo|PoleButton|Pole|Ropes|Profile|Base|Block|Finish|Hoist|Held|Motion|Cut|Image|PanelSkin|IconPlace|Placing|Quality|Preset|GameUpdate'
+$prefixes = 'Mod|Tab|Key|Status|Unit|File|Language|Group|ResetAll|Reset|Pattern|WindMode|GameWindNow|Existing|Flag|Tool|Picker|Prop|Colours|DeleteFlag|ClothDetail|ClothThreads|Country|Gizmo|PoleButton|Pole|Ropes|Profile|Base|Block|Finish|Hoist|Held|Motion|Cut|Image|PanelSkin|IconPlace|Placing|Quality|Preset|Presets|GameUpdate'
 foreach ($file in Get-ChildItem $root -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }) {
     foreach ($m in [regex]::Matches((Get-Content $file.FullName -Raw), "`"((?:$prefixes)\.[A-Z][A-Za-z.]*[A-Za-z])`"")) {
         [void]$needed.Add($m.Groups[1].Value)

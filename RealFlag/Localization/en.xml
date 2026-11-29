@@ -93,6 +93,7 @@
   <!-- ==================== The in-game panel (F6) ==================== -->
 
   <String key="Tab.Existing">Flags</String>
+  <String key="Tab.Presets">Presets</String>
   <String key="Tab.Settings">Settings</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">New flag</String>
@@ -251,6 +252,26 @@
   <String key="Preset.Wall">Hanging on wall</String>
   <String key="Preset.Banner">Banner</String>
   <String key="Preset.Custom">Custom</String>
+  <!-- The button beside the dropdown, to the panel's Presets tab. -->
+  <String key="Presets.EditTip">Save your own presets</String>
+
+  <!-- The panel's Presets tab: the presets, a name, Save / Rename / Delete. -->
+  <String key="Presets.BuiltIn">built-in</String>
+  <String key="Presets.BuiltInTip">Comes with the mod. Locked.</String>
+  <String key="Presets.Now">New flag now: {0}</String>
+  <String key="Presets.Locked">Built-in presets can't be changed.</String>
+  <String key="Presets.Name">Name</String>
+  <String key="Presets.NameTip">Name to save under.</String>
+  <String key="Presets.Save">Save</String>
+  <String key="Presets.SaveTip">Saves New flag's pole, hoist, size.</String>
+  <String key="Presets.Rename">Rename</String>
+  <String key="Presets.RenameTip">Renames the one picked.</String>
+  <String key="Presets.Delete">Delete</String>
+  <String key="Presets.DeleteTip">Deletes the one named.</String>
+  <String key="Presets.OpenTip">Opens the New flag window.</String>
+  <String key="Presets.ReplaceConfirm">Replace the preset "{0}" with New flag's settings?</String>
+  <String key="Presets.DeleteConfirm">Delete the preset "{0}"? Flags placed with it stay as they are.</String>
+  <String key="Presets.SaveFailed">Couldn't write the presets. Nothing changed.</String>
 
   <!-- The Flagpole button of each window, and its popup. -->
   <String key="NewPoleButton.Label">Flagpole</String>

@@ -89,6 +89,7 @@
   <!-- ==================== El panel del juego (F6) ==================== -->
 
   <String key="Tab.Existing">Banderas</String>
+  <String key="Tab.Presets">Preajustes</String>
   <String key="Tab.Settings">Ajustes</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">Nueva bandera</String>
@@ -246,6 +247,23 @@
   <String key="Preset.Wall">Colgada en la pared</String>
   <String key="Preset.Banner">Banderola</String>
   <String key="Preset.Custom">Personalizado</String>
+  <String key="Presets.EditTip">Guarda tus propios preajustes</String>
+  <String key="Presets.BuiltIn">incluido</String>
+  <String key="Presets.BuiltInTip">Viene con el mod. Bloqueado.</String>
+  <String key="Presets.Now">Nueva bandera ahora: {0}</String>
+  <String key="Presets.Locked">Los preajustes incluidos no se pueden cambiar.</String>
+  <String key="Presets.Name">Nombre</String>
+  <String key="Presets.NameTip">Nombre con el que guardar.</String>
+  <String key="Presets.Save">Guardar</String>
+  <String key="Presets.SaveTip">Guarda mástil, izado y tamaño.</String>
+  <String key="Presets.Rename">Renombrar</String>
+  <String key="Presets.RenameTip">Renombra el elegido.</String>
+  <String key="Presets.Delete">Borrar</String>
+  <String key="Presets.DeleteTip">Borra el nombrado.</String>
+  <String key="Presets.OpenTip">Abre la ventana Nueva bandera.</String>
+  <String key="Presets.ReplaceConfirm">¿Reemplazar el preajuste "{0}" con los ajustes de Nueva bandera?</String>
+  <String key="Presets.DeleteConfirm">¿Borrar el preajuste "{0}"? Las banderas colocadas con él quedan como están.</String>
+  <String key="Presets.SaveFailed">No se pudieron escribir los preajustes. No cambió nada.</String>
 
   <!-- The Flagpole button of each window, and its popup. -->
   <String key="NewPoleButton.Label">Asta</String>

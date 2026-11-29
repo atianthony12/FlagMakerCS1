@@ -7,13 +7,14 @@ using UnityEngine;
 namespace RealFlag.UI
 {
     /// <summary>
-    /// The in-game panel (F6), two tabs: Flags (every flag in the city -- a click selects one to
+    /// The in-game panel (F6), three tabs: Flags (every flag in the city -- a click selects one to
     /// edit -- and the "+ New flag" button that opens the <see cref="NewFlagPanel"/> beside it) and
     /// Settings (the wind -- the game's unless the player sets their own -- and the cloth). The
     /// author first asked for "two tabs: Create new and Existing Flags", then "Wind should be by
     /// default based on the game's wind, and can be overridden in a 3rd tab, Settings", then
     /// "Let's remove the Create New tab. Rather, by default we'll show the existing flags, and a
-    /// plus button somewhere to add new flag".
+    /// plus button somewhere to add new flag". 2026-11-29, a third between them: Presets (the
+    /// player's own placement presets, <see cref="PresetsView"/>).
     /// </summary>
     /// <remarks>
     /// Volumetric Explosions' panel, cut down and grown where flags need it: the rows are built
@@ -42,7 +43,8 @@ namespace RealFlag.UI
         private const float IconTabHeight = 36f;
         private const float Margin = 14f;
 
-        private static readonly PanelPage[] Tabs = { PanelPage.Existing, PanelPage.Settings };
+        /// <summary>The tabs, in order: Flags, Presets (2026-11-29: the author's "Let's add a tab, Presets"), Settings.</summary>
+        private static readonly PanelPage[] Tabs = { PanelPage.Existing, PanelPage.Presets, PanelPage.Settings };
 
         /// <summary>
         /// A tab's icon in the new looks: a Lucide name drawn into this mod's own sheet
@@ -53,6 +55,7 @@ namespace RealFlag.UI
             switch (page)
             {
                 case PanelPage.Existing: return "flag";
+                case PanelPage.Presets: return "bookmark";
                 case PanelPage.Settings: return "settings";
                 default: return null;
             }
@@ -180,6 +183,24 @@ namespace RealFlag.UI
         }
 
         /// <summary>
+        /// The New flag window's Preset bookmark (2026-11-29): the Presets tab shown. The caller
+        /// closes that window first, which brings the panel back where it stood.
+        /// </summary>
+        public static void ShowPresets()
+        {
+            if (_instance == null)
+                return;
+
+            if (!_instance.isVisible)
+                _instance.Show();
+            int index = System.Array.IndexOf(Tabs, PanelPage.Presets);
+            if (_instance._page != index)
+                _instance.SelectPage(index);
+            _instance.BringToFront();
+            _instance.RefreshValues();
+        }
+
+        /// <summary>
         /// Esc has gone down with the flag tool out: the panel takes the focus, so the key comes to
         /// it and it steps the tool back, instead of the game opening its pause menu (the game's Esc
         /// only knows its own toolbar's tools; Volumetric Explosions, read from the IL).
@@ -225,6 +246,20 @@ namespace RealFlag.UI
 
             _tabs = _ui.AddTabStrip(this, new Vector3(Margin, TitleBarHeight + 2f), PanelWidth - 2f * Margin, _tabHeight,
                                     _tabNames, SelectPage, icons);
+
+            // The player's presets, for the Presets tab and the Preset dropdown's name (PlacementPreset.Of).
+            SavedPresets.Refresh();
+
+            // The rows' ranges a preset read from Presets.xml must fit take the built-in ones and
+            // the settings now: else a preset saved from them would be left out at the next read.
+            for (int i = 0; i < PlacementPreset.Presets.Length; i++)
+            {
+                if (!PlacementPreset.Fits(PlacementPreset.Presets[i]))
+                    Log.Warn("presets: the built-in " + PlacementPreset.LogName(i) + " is outside its rows' ranges (SettingsCatalog.Fits)");
+            }
+
+            if (!PlacementPreset.Fits(PlacementPreset.Now()))
+                Log.Warn("presets: the New flag window's settings now are outside their rows' ranges (" + PlacementPreset.Describe(PlacementPreset.Now()) + ")");
 
             foreach (PanelPage page in Tabs)
                 _contentHeights.Add(_rows.BuildRows(AddPage(), page, 0f));
@@ -290,6 +325,8 @@ namespace RealFlag.UI
             _rows.RefreshStatus();
             if (_rows.List != null)
                 _rows.List.Refresh();
+            if (_rows.Presets != null && Tabs[_page] == PanelPage.Presets)
+                _rows.Presets.Refresh();
 
             RefreshValues();
         }
@@ -328,6 +365,10 @@ namespace RealFlag.UI
             _ui.SetSubtitle(_frame, _tabNames[index]);
 
             FitPage();
+
+            // The Presets tab: the file looked at again as it shows.
+            if (Tabs[index] == PanelPage.Presets && _rows.Presets != null)
+                _rows.Presets.Refresh();
 
             // The selection and its gizmo belong to the Flags tab (the New flag window stands on its own).
             if (index != 0)

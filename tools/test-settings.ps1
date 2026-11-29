@@ -372,5 +372,78 @@ for ($i = 0; $i -lt $presets.Length; $i++) {
 }
 Check "presets: each one through FlagMaker.xml's numbers is itself" ($tripped -join ",") "0,1,2"
 
+# ---- the player's presets (UI.SavedPresets, Presets.xml; 2026-11-29) -----------------------------
+# The file's text (SavedPresetFile) both ways, and the dropdown's matching with presets of the
+# player's in memory (SavedPresets.SetForTest): no file read or written, nothing logged.
+$savedType = $asm.GetType("RealFlag.UI.SavedPreset", $true)
+$fileType = $asm.GetType("RealFlag.UI.SavedPresetFile", $true)
+$storeType = $asm.GetType("RealFlag.UI.SavedPresets", $true)
+$listType = [System.Collections.Generic.List``1].MakeGenericType($savedType)
+$kvType = [System.Collections.Generic.KeyValuePair``2].MakeGenericType([string], [string])
+function NewSaved([string]$name, $values) {
+    $s = [Activator]::CreateInstance($savedType)
+    $savedType.GetField("Name").SetValue($s, $name)
+    $savedType.GetField("Values").SetValue($s, $values)
+    return $s
+}
+function ReadPresets([string]$text, $taken) {
+    $a = @($text, $presets.GetValue(0), $taken, $null, 0)
+    $r = $fileType.GetMethod("Read").Invoke($null, $a)
+    return @{ List = $r; Skipped = $a[4] }
+}
+
+$mine = $presets.GetValue(1)
+$valuesType.GetField("Tilt").SetValue($mine, [single]30.123457)
+$valuesType.GetField("Height").SetValue($mine, [single]3.3333333)
+$valuesType.GetField("PoleColour").SetValue($mine, 0x123456)
+$valuesType.GetField("Held").SetValue($mine, 5)
+$one = NewSaved 'Mine & "yours" <1>' $mine
+$one.Extra.Add([Activator]::CreateInstance($kvType, @("laterField", "7")))
+$list = [Activator]::CreateInstance($listType)
+$list.Add($one)
+$list.Add((NewSaved "Same as Banner" $presets.GetValue(2)))
+# (A list passed as @(,$list): PowerShell would spread a bare one over the parameters.)
+$text = $fileType.GetMethod("Write").Invoke($null, @(, $list))
+$back = ReadPresets $text $null
+Check "player's presets: two written, two read, none left out" ("" + $back.List.Count + "," + $back.Skipped) "2,0"
+Check "player's presets: a name with & quote < > read back as written" $back.List[0].Name 'Mine & "yours" <1>'
+Check "player's presets: a field this copy does not know kept, to write back" ("" + $back.List[0].Extra.Count + "," + $back.List[0].Extra[0].Key + "=" + $back.List[0].Extra[0].Value) "1,laterField=7"
+Check "player's presets: and written back as it was" ($fileType.GetMethod("Write").Invoke($null, @(, $back.List)) -ceq $text) "True"
+
+$storeType.GetMethod("SetForTest").Invoke($null, @(, $back.List))
+Check "player's presets: the dropdown lists them between Banner and Custom" (($presetType.GetMethod("ChoiceValues").Invoke($null, $null)) -join ",") "0,1,2,100,101,3"
+Check "player's presets: values read back exactly are the player's preset" ($presetType.GetMethod("Of").Invoke($null, @($back.List[0].Values))) 100
+Check "player's presets: one alike a built-in shows as the built-in" ($presetType.GetMethod("Of").Invoke($null, @($back.List[1].Values))) 2
+Check "player's presets: named by the player's name" ($presetType.GetMethod("Name").Invoke($null, @(100))) 'Mine & "yours" <1>'
+$write.Invoke($null, @($back.List[0].Values))
+Check "player's presets: written to the New flag settings, the settings make it" (PresetNow) 100
+$presetType.GetMethod("Sync").Invoke($null, $null)
+Check "player's presets: and the dropdown says so" $newPreset.value 100
+(Setting "NewHeight").value = [single]4
+Check "player's presets: the pole made taller: Custom" (PresetNow) 3
+$write.Invoke($null, @($presets.GetValue(0)))
+Check "player's presets: With pole written is With pole again" (PresetNow) 0
+
+$bad = "<Presets>`n" +
+       "  <Preset name=`"Kept`" tilt=`"12.5`" />`n" +
+       "  <Preset tilt=`"1`" />`n" +
+       "  <Preset name=`"   `" />`n" +
+       "  <Preset name=`"Bad number`" tilt=`"abc`" />`n" +
+       "  <Preset name=`"Bad colour`" poleColour=`"blue`" />`n" +
+       "  <Preset name=`"kept`" />`n" +
+       "  <Preset name=`"With pole`" />`n" +
+       "  <Other name=`"x`" />`n" +
+       "</Presets>"
+$taken = [Func[string, bool]] { param($n) $n -eq "With pole" }
+$read = ReadPresets $bad $taken
+Check "player's presets: of 8 entries, the one usable read, 7 left out (no name, bad numbers, a name twice, a built-in's, not a preset)" ("" + $read.List.Count + "," + $read.Skipped + "," + $read.List[0].Name) "1,7,Kept"
+$keptValues = $read.List[0].Values
+$valuesType.GetField("Tilt").SetValue($keptValues, $valuesType.GetField("Tilt").GetValue($presets.GetValue(0)))
+Check "player's presets: a field missing takes With pole's" ($presetType.GetMethod("Of").Invoke($null, @($keptValues))) 0
+Check "player's presets: a file of something else is not read at all" ($null -eq (ReadPresets "<Patterns />" $null).List) "True"
+Check "player's presets: nor one that is not XML" ($null -eq (ReadPresets "not xml" $null).List) "True"
+$storeType.GetMethod("SetForTest").Invoke($null, @($null))
+Check "player's presets: none: the dropdown is the four again" (($presetType.GetMethod("ChoiceValues").Invoke($null, $null)) -join ",") "0,1,2,3"
+
 Write-Host ""
 if ($failed -eq 0) { Write-Host "all passed" } else { Write-Host "$failed FAILED"; exit 1 }

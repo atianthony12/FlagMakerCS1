@@ -49,6 +49,15 @@ namespace RealFlag.UI
         /// <summary>The flag list, if one of the rows was it.</summary>
         public FlagListView List { get; private set; }
 
+        /// <summary>The Presets tab's view, if one of the rows was it.</summary>
+        public PresetsView Presets { get; private set; }
+
+        /// <summary>A Choice row's side button (Row.SideIcon): its width, and its gap from the control.</summary>
+        private const float SideButton = 30f, SideGap = 6f;
+
+        /// <summary>A dropdown's popup shows this many entries at most, the rest scrolled to.</summary>
+        private const int DropRows = 10;
+
         /// <summary>
         /// A run of rows with the same <see cref="Row.ShownWhile"/> drawn in a panel of its own, so
         /// it can be hidden and the page close up without it (the Flags tab's selection: the author,
@@ -392,6 +401,9 @@ namespace RealFlag.UI
                         break;
                     case RowKind.FlagList:
                         y += FlagListView.RowHeight * FlagListView.VisibleRows + 12f;
+                        break;
+                    case RowKind.PresetList:
+                        y += (Presets != null ? Presets.height : 0f) + 8f;
                         break;
                     case RowKind.Shape:
                     case RowKind.Segmented:
@@ -770,6 +782,12 @@ namespace RealFlag.UI
                     List.Build(page.width, _ui);
                     break;
 
+                case RowKind.PresetList:
+                    Presets = page.AddUIComponent<PresetsView>();
+                    Presets.relativePosition = new Vector3(0f, y + 4f);
+                    Presets.Build(page.width, _ui);
+                    break;
+
                 case RowKind.Button:
                 {
                     bool pair = row.Id2 != null;
@@ -1035,19 +1053,57 @@ namespace RealFlag.UI
                     // it follows the language). Either way the row hands back an index, and what is
                     // stored is that choice's VALUE (choice rows are stored by value).
                     Row captured = row;
-                    ChoiceRow choice = _ui.AddChoice(page, y, row.Label, row.Choices, row.ChoiceIndex, index =>
+
+                    // A side button (Row.SideIcon): the control ends that much sooner -- the
+                    // library's right edge is the page's less its reset column, widened for the
+                    // call as the wide sliders' names column is.
+                    bool side = row.SideIcon != null && row.OnSide != null;
+                    float resetColumn = _ui.ResetColumn;
+                    if (side)
+                        _ui.ResetColumn = resetColumn + SideButton + SideGap;
+                    ChoiceRow choice;
+                    try
                     {
-                        if (_refreshing || captured.Int == null || captured.ChoiceValues == null)
-                            return;
+                        choice = _ui.AddChoice(page, y, row.Label, row.Choices, row.ChoiceIndex, index =>
+                        {
+                            if (_refreshing || captured.Int == null || captured.ChoiceValues == null)
+                                return;
 
-                        index = Mathf.Clamp(index, 0, captured.ChoiceValues.Length - 1);
-                        if (captured.Int.value == captured.ChoiceValues[index])
-                            return;
+                            index = Mathf.Clamp(index, 0, captured.ChoiceValues.Length - 1);
+                            if (captured.Int.value == captured.ChoiceValues[index])
+                                return;
 
-                        captured.Int.value = captured.ChoiceValues[index];
-                        Changed(captured);
-                    }, row.Dropdown);
+                            captured.Int.value = captured.ChoiceValues[index];
+                            Changed(captured);
+                        }, row.Dropdown);
+                    }
+                    finally
+                    {
+                        _ui.ResetColumn = resetColumn;
+                    }
+
                     Tip(choice, row.Tooltip);
+
+                    // A long list (the player's presets) scrolls in a popup no taller than this.
+                    if (choice.Drop != null && row.ChoiceValues != null && row.ChoiceValues.Length > DropRows)
+                        choice.Drop.listHeight = DropRows * choice.Drop.itemHeight + 10;
+
+                    if (side)
+                    {
+                        UIButton button = _ui.AddButton(page, string.Empty, new Vector2(SideButton, 26f),
+                                                        new Vector3(Right(page) - SideButton, y + 4f));
+                        button.tooltip = row.SideTip != null ? Localization.Get(row.SideTip) : null;
+                        if (FlagWidgets.HasIcon(row.SideIcon))
+                            FlagWidgets.AddIcon(button, row.SideIcon, new Vector3(Mathf.Round(0.5f * (SideButton - 18f)), 4f), 18f);
+                        else
+                            button.text = "...";
+                        button.eventClick += (component, e) =>
+                        {
+                            if (captured.IsEnabled)
+                                captured.OnSide();
+                        };
+                        control.Parts.Add(button);
+                    }
 
                     // A segment with a tooltip of its own (ChoiceKeys[i] + ".Tooltip" in en.xml, as
                     // the Segmented rows read them) says it instead of the row's.

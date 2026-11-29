@@ -79,6 +79,7 @@
   <!-- ==================== The in-game panel (F6) ==================== -->
 
   <String key="Tab.Existing">旗帜</String>
+  <String key="Tab.Presets">预设</String>
   <String key="Tab.Settings">设置</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">新建旗帜</String>
@@ -236,6 +237,23 @@
   <String key="Preset.Wall">挂在墙上</String>
   <String key="Preset.Banner">道旗</String>
   <String key="Preset.Custom">自定义</String>
+  <String key="Presets.EditTip">保存你自己的预设</String>
+  <String key="Presets.BuiltIn">内置</String>
+  <String key="Presets.BuiltInTip">随模组提供，已锁定。</String>
+  <String key="Presets.Now">当前新旗帜：{0}</String>
+  <String key="Presets.Locked">内置预设无法更改。</String>
+  <String key="Presets.Name">名称</String>
+  <String key="Presets.NameTip">保存所用的名称。</String>
+  <String key="Presets.Save">保存</String>
+  <String key="Presets.SaveTip">保存旗杆、升挂方式和尺寸。</String>
+  <String key="Presets.Rename">重命名</String>
+  <String key="Presets.RenameTip">重命名所选的预设。</String>
+  <String key="Presets.Delete">删除</String>
+  <String key="Presets.DeleteTip">删除所命名的预设。</String>
+  <String key="Presets.OpenTip">打开新建旗帜窗口。</String>
+  <String key="Presets.ReplaceConfirm">用新建旗帜的设置替换预设“{0}”？</String>
+  <String key="Presets.DeleteConfirm">删除预设“{0}”？用它放置的旗帜保持不变。</String>
+  <String key="Presets.SaveFailed">无法写入预设。未做任何更改。</String>
 
   <!-- The Flagpole button of each window, and its popup. -->
   <String key="NewPoleButton.Label">旗杆</String>

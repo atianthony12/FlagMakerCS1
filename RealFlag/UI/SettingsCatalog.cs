@@ -64,14 +64,17 @@ namespace RealFlag.UI
         /// The file writes it as a choice.
         /// </summary>
         Pattern,
+
+        /// <summary>The Presets tab's list of the presets, its name field and buttons (PresetsView). The in-game panel only.</summary>
+        PresetList,
     }
 
     /// <summary>
-    /// Which part of the in-game panel a row is in: one of its two tabs (Flags, Settings), the
+    /// Which part of the in-game panel a row is in: one of its tabs (Flags, Presets, Settings), the
     /// New flag window, a page of the Flagpole popup or of the Pattern window (the new flag's, the
     /// selected one's). None = not in it.
     /// </summary>
-    public enum PanelPage { None, New, Existing, Settings, PoleNew, PoleExisting, PatternNew, PatternExisting }
+    public enum PanelPage { None, New, Existing, Settings, PoleNew, PoleExisting, PatternNew, PatternExisting, Presets }
 
     /// <summary>General = the game's mod options page. None = not on it.</summary>
     public enum OptionsPage { None, General }
@@ -207,6 +210,15 @@ namespace RealFlag.UI
         public bool Dropdown;
 
         /// <summary>
+        /// A Choice row's small icon button right of its control (the Preset dropdown's bookmark to
+        /// the Presets tab, 2026-11-29): the sprite (Resources\PanelIcons), its tooltip's language
+        /// key, what a click does.
+        /// </summary>
+        public string SideIcon;
+        public string SideTip;
+        public Action OnSide;
+
+        /// <summary>
         /// A slider whose name column is only as wide as the page's wide rows' names need, not the
         /// page's 196: the track gets the rest (the flag's Width and Height, 0.5-30 m -- the author,
         /// 2026-11-10: "too aggressive ... enlarge the slider itself").
@@ -329,10 +341,13 @@ namespace RealFlag.UI
         /// <summary>Every language key this row needs, for the startup check.</summary>
         public IEnumerable<string> TextKeys()
         {
-            if (Kind == RowKind.Status || Kind == RowKind.FlagList)
+            if (Kind == RowKind.Status || Kind == RowKind.FlagList || Kind == RowKind.PresetList)
                 yield break;
 
             yield return Name + ".Label";
+
+            if (SideTip != null)
+                yield return SideTip;
 
             // Tooltips are optional (Tooltip): a row without one is not missing a key.
             if (Id2 != null)
@@ -889,6 +904,7 @@ namespace RealFlag.UI
 
             BuildNew();
             BuildExisting();
+            BuildPresets();
             BuildWind();
             BuildGeneralOptions();
             BuildHidden();
@@ -1799,6 +1815,12 @@ namespace RealFlag.UI
         /// </summary>
         private static void AddNewPreset()
         {
+            // 2026-11-29 (the author: "Let's add a tab, Presets. And next to the Presets dropdown a
+            // button/link to the Presets tab"): the player's own presets listed between Banner and
+            // Custom (ChoiceValues set again whenever the New flag window is built:
+            // RefreshPresetChoices), named by ChoiceText; the bookmark beside the dropdown closes
+            // the window and opens the panel's Presets tab, where they are saved. ChoiceKeys stay
+            // for the startup check of their texts.
             Add(new Row
             {
                 Kind = RowKind.Choice,
@@ -1807,9 +1829,94 @@ namespace RealFlag.UI
                 DefaultInt = PlacementPreset.Default,
                 ChoiceValues = PlacementPreset.Values,
                 ChoiceKeys = PlacementPreset.NameKeys,
+                ChoiceText = PlacementPreset.Name,
                 Dropdown = true,
+                SideIcon = "bookmark",
+                SideTip = "Presets.EditTip",
+                OnSide = () =>
+                {
+                    Log.Msg("flags: the Preset row's bookmark: the New flag window closed for the panel's Presets tab");
+                    NewFlagPanel.Close();
+                    FlagsPanel.ShowPresets();
+                },
                 AfterChange = () => PlacementPreset.Apply(Settings.NewPreset.value),
             });
+            _presetRow = _rows[_rows.Count - 1];
+        }
+
+        private static Row _presetRow;
+
+        /// <summary>The Preset dropdown's entries as SavedPresets has them now: before the New flag window builds its rows.</summary>
+        public static void RefreshPresetChoices()
+        {
+            if (_rows == null)
+                Build();
+            if (_presetRow != null)
+                _presetRow.ChoiceValues = PlacementPreset.ChoiceValues();
+        }
+
+        /// <summary>
+        /// The Presets tab (2026-11-29): the presets, built-in and the player's, a name field, Save,
+        /// Rename and Delete (PresetsView). One row, no setting.
+        /// </summary>
+        private static void BuildPresets()
+        {
+            Add(new Row
+            {
+                Kind = RowKind.PresetList,
+                Panel = PanelPage.Presets,
+                Id = "PresetList",
+            });
+        }
+
+        /// <summary>The first row holding <paramref name="setting"/>, or null.</summary>
+        private static Row RowOf(Setting setting)
+        {
+            foreach (Row row in Rows)
+            {
+                if ((row.Float != null && ReferenceEquals(row.Float, setting)) || (row.Int != null && ReferenceEquals(row.Int, setting)))
+                    return row;
+            }
+
+            return null;
+        }
+
+        /// <summary>A value within what the setting's row allows (its range, in the row's units; percentages as fractions). No row, or no range: any finite number.</summary>
+        public static bool Fits(FloatSetting setting, float value)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value))
+                return false;
+
+            Row row = setting != null ? RowOf(setting) : null;
+            if (row == null || !(row.Max > row.Min))
+                return true;
+
+            float display = row.Kind == RowKind.Percent ? value * 100f : value;
+            float slack = 1e-4f * Math.Max(1f, Math.Abs(row.Max));
+            return display >= row.Min - slack && display <= row.Max + slack;
+        }
+
+        /// <summary>A value the setting's row offers: one of its choices (any sum of them for bits), or within its range. No row: any.</summary>
+        public static bool Fits(IntSetting setting, int value)
+        {
+            Row row = setting != null ? RowOf(setting) : null;
+            if (row == null || row.Kind == RowKind.Colour)
+                return true;
+
+            if (row.ChoiceValues != null)
+            {
+                if (row.MaskBits)
+                {
+                    int all = 0;
+                    foreach (int v in row.ChoiceValues)
+                        all |= v;
+                    return (value & ~all) == 0;
+                }
+
+                return Array.IndexOf(row.ChoiceValues, value) >= 0;
+            }
+
+            return !(row.Max > row.Min) || (value >= row.Min && value <= row.Max);
         }
 
         /// <summary>

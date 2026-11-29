@@ -92,6 +92,7 @@
   <!-- ==================== The in-game panel (F6) ==================== -->
 
   <String key="Tab.Existing">Drapeaux</String>
+  <String key="Tab.Presets">Préréglages</String>
   <String key="Tab.Settings">Réglages</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">Nouveau drapeau</String>
@@ -249,6 +250,23 @@
   <String key="Preset.Wall">Accroché au mur</String>
   <String key="Preset.Banner">Bannière</String>
   <String key="Preset.Custom">Personnalisé</String>
+  <String key="Presets.EditTip">Enregistrez vos préréglages</String>
+  <String key="Presets.BuiltIn">intégré</String>
+  <String key="Presets.BuiltInTip">Fourni avec le mod. Verrouillé.</String>
+  <String key="Presets.Now">Nouveau drapeau : {0}</String>
+  <String key="Presets.Locked">Les préréglages intégrés ne peuvent pas être modifiés.</String>
+  <String key="Presets.Name">Nom</String>
+  <String key="Presets.NameTip">Nom sous lequel enregistrer.</String>
+  <String key="Presets.Save">Enregistrer</String>
+  <String key="Presets.SaveTip">Enregistre mât, hissage et taille.</String>
+  <String key="Presets.Rename">Renommer</String>
+  <String key="Presets.RenameTip">Renomme celui choisi.</String>
+  <String key="Presets.Delete">Supprimer</String>
+  <String key="Presets.DeleteTip">Supprime celui nommé.</String>
+  <String key="Presets.OpenTip">Ouvre la fenêtre Nouveau drapeau.</String>
+  <String key="Presets.ReplaceConfirm">Remplacer le préréglage « {0} » par les réglages de Nouveau drapeau ?</String>
+  <String key="Presets.DeleteConfirm">Supprimer le préréglage « {0} » ? Les drapeaux placés avec lui restent tels quels.</String>
+  <String key="Presets.SaveFailed">Impossible d’écrire les préréglages. Rien n’a changé.</String>
 
   <!-- The Flagpole button of each window, and its popup. -->
   <String key="NewPoleButton.Label">Mât</String>

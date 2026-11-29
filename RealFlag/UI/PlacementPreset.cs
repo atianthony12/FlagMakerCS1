@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using RealFlag.Flags;
 
@@ -54,6 +55,10 @@ namespace RealFlag.UI
     /// without customizing. Also, 'With a pole' should be the default selected value"): a preset
     /// writes the whole pole too, its look the defaults' in all three; a fresh install, every
     /// setting at its default, shows With pole (test-settings.ps1 proves it).
+    /// 2026-11-29 (the author: "allow users to edit and save their current flag as a Preset, while
+    /// not allowing them to edit the default 3 presets"): the player's own presets too
+    /// (SavedPresets, FlagMaker\Presets.xml), after the three and before Custom, the value
+    /// <see cref="UserBase"/> + their place in that list. The three stay as they are, here.
     /// </summary>
     public static class PlacementPreset
     {
@@ -62,15 +67,88 @@ namespace RealFlag.UI
         public const int Banner = 2;
         public const int Custom = 3;
 
+        /// <summary>The player's presets' values: UserBase + their place in SavedPresets.All (never in a file: NewPreset is transient).</summary>
+        public const int UserBase = 100;
+
         /// <summary>
-        /// The dropdown's entries (2026-11-25; the author: "it's best if we do a dropdown instead" of
+        /// The built-in entries (2026-11-25; the author: "it's best if we do a dropdown instead" of
         /// the icon buttons of 11-24): the three, and Custom, which it shows when the settings make
-        /// none (choosing it changes nothing: <see cref="Apply"/>).
+        /// none (choosing it changes nothing: <see cref="Apply"/>). The dropdown's own list is
+        /// <see cref="ChoiceValues"/>: the player's between Banner and Custom.
         /// </summary>
         public static readonly int[] Values = { Default, Wall, Banner, Custom };
 
         /// <summary>Their names: "With pole", "Hanging on wall", "Banner", "Custom".</summary>
         public static readonly string[] NameKeys = { "Preset.Default", "Preset.Wall", "Preset.Banner", "Preset.Custom" };
+
+        /// <summary>The dropdown's entries now: the three, the player's (SavedPresets), Custom.</summary>
+        public static int[] ChoiceValues()
+        {
+            IList<SavedPreset> own = SavedPresets.All;
+            var values = new int[Presets.Length + own.Count + 1];
+            for (int i = 0; i < Presets.Length; i++)
+                values[i] = i;
+            for (int i = 0; i < own.Count; i++)
+                values[Presets.Length + i] = UserBase + i;
+            values[values.Length - 1] = Custom;
+            return values;
+        }
+
+        /// <summary>The player's preset a value stands for, or null (a built-in one, Custom, or one no longer in the list).</summary>
+        public static SavedPreset Own(int preset)
+        {
+            int at = preset - UserBase;
+            IList<SavedPreset> own = SavedPresets.All;
+            return at >= 0 && at < own.Count ? own[at] : null;
+        }
+
+        /// <summary>A preset's name in the game's language (the player's: as they named it).</summary>
+        public static string Name(int preset)
+        {
+            if (preset >= Default && preset <= Custom)
+                return Localization.Get(NameKeys[preset]);
+
+            SavedPreset own = Own(preset);
+            return own != null ? own.Name : Localization.Get(NameKeys[Custom]);
+        }
+
+        /// <summary>A name the player may not give a preset of theirs: a built-in one's (or Custom's) in the game's language or English, whatever the case.</summary>
+        public static bool IsBuiltInName(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return false;
+
+            for (int i = 0; i < NameKeys.Length; i++)
+            {
+                if (string.Equals(name, Localization.Get(NameKeys[i]), StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(name, LogName(i), StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Every value within what its row in the New flag window allows (SettingsCatalog: a
+        /// slider's range, a choice this copy knows, the holds' bits): a preset read from
+        /// Presets.xml that does not fit is left out, never pulled in (Invariant 18: kept in
+        /// Presets.bad.xml). A setting with no row is taken as it is.
+        /// </summary>
+        public static bool Fits(PlacementValues v)
+        {
+            return SettingsCatalog.Fits(Settings.NewHoistedFrom, v.HoistedFrom) && SettingsCatalog.Fits(Settings.NewTilt, v.Tilt) &&
+                   SettingsCatalog.Fits(Settings.NewLean, v.Lean) && SettingsCatalog.Fits(Settings.NewPole, v.Pole) &&
+                   SettingsCatalog.Fits(Settings.NewHeight, v.Height) && SettingsCatalog.Fits(Settings.NewRopes, v.Ropes) &&
+                   SettingsCatalog.Fits(Settings.NewPoleBase, v.PoleBase) && SettingsCatalog.Fits(Settings.NewPolePosition, v.PolePosition) &&
+                   SettingsCatalog.Fits(Settings.NewHeld, v.Held) && SettingsCatalog.Fits(Settings.NewLength, v.Length) &&
+                   SettingsCatalog.Fits(Settings.NewProportion, v.Proportion) &&
+                   SettingsCatalog.Fits(Settings.NewPoleThickness, v.PoleThickness) && SettingsCatalog.Fits(Settings.NewPoleProfile, v.PoleProfile) &&
+                   SettingsCatalog.Fits(Settings.NewPoleShine, v.PoleShine) && SettingsCatalog.Fits(Settings.NewPoleWear, v.PoleWear) &&
+                   SettingsCatalog.Fits(Settings.NewPoleRust, v.PoleRust) && SettingsCatalog.Fits(Settings.NewPoleDirt, v.PoleDirt) &&
+                   SettingsCatalog.Fits(Settings.NewRopeThickness, v.RopeThickness) && SettingsCatalog.Fits(Settings.NewPoleFinish, v.PoleFinish) &&
+                   SettingsCatalog.Fits(Settings.NewBlockShape, v.BlockShape) && SettingsCatalog.Fits(Settings.NewBlockWidth, v.BlockWidth) &&
+                   SettingsCatalog.Fits(Settings.NewBlockHeight, v.BlockHeight) && SettingsCatalog.Fits(Settings.NewBlockWear, v.BlockWear);
+        }
 
         /// <summary>
         /// Each preset's values. Default ("With pole"): the New flag window's defaults
@@ -130,13 +208,24 @@ namespace RealFlag.UI
             return v;
         }
 
-        /// <summary>The preset these values make, or <see cref="Custom"/>: every one alike (the floats to well under a slider's step). PURE.</summary>
+        /// <summary>
+        /// The preset these values make -- a built-in one first, then the player's in their order
+        /// (SavedPresets.All as last read: never the file itself, this runs every frame) -- or
+        /// <see cref="Custom"/>: every one alike (the floats to well under a slider's step).
+        /// </summary>
         public static int Of(PlacementValues v)
         {
             for (int i = 0; i < Presets.Length; i++)
             {
                 if (Same(Presets[i], v))
                     return i;
+            }
+
+            IList<SavedPreset> own = SavedPresets.All;
+            for (int i = 0; i < own.Count; i++)
+            {
+                if (Same(own[i].Values, v))
+                    return UserBase + i;
             }
 
             return Custom;
@@ -212,14 +301,19 @@ namespace RealFlag.UI
         /// the Width and Height rows write it -- the length and proportion themselves (FlagSize),
         /// whatever the window's picture or country: a picture is cropped to the new shape, never
         /// stretched (FlagCrop), a country's flag stretched to it (CropMap.ForCountry), as when the
-        /// player sizes the flag by hand. Custom changes nothing.
+        /// player sizes the flag by hand. Custom changes nothing. A preset of the player's the same
+        /// way, its values copied.
         /// </summary>
         public static void Apply(int preset)
         {
-            if (preset < Default || preset >= Presets.Length || Settings.NewHoistedFrom == null)
+            if (Settings.NewHoistedFrom == null)
                 return;
 
-            PlacementValues p = Presets[preset];
+            SavedPreset own = Own(preset);
+            if (own == null && (preset < Default || preset >= Presets.Length))
+                return;
+
+            PlacementValues p = own != null ? own.Values : Presets[preset];
             Write(p);
 
             Log.Msg("setting: preset = " + LogName(preset) + " (" + Describe(p) + ")" +
@@ -273,12 +367,15 @@ namespace RealFlag.UI
                 case Default: return "With pole";
                 case Wall: return "Hanging on wall";
                 case Banner: return "Banner";
-                default: return "Custom";
+                case Custom: return "Custom";
             }
+
+            SavedPreset own = Own(preset);
+            return own != null ? "the player's '" + own.Name + "'" : "Custom";
         }
 
         /// <summary>For the log: "hoisted from its side, tilted 45 deg, lean 0 deg, a ball-top pole 2.5 m, ropes 0, base 2, at 100% of it, held at its hoist only, 1.5 m x 667, painted tapered #E4E5E2".</summary>
-        private static string Describe(PlacementValues p)
+        public static string Describe(PlacementValues p)
         {
             CultureInfo inv = CultureInfo.InvariantCulture;
             return "hoisted from its " + (p.HoistedFrom == FlagHoist.Top ? "top" : "side") + ", tilted " + p.Tilt.ToString("0.#", inv) +
