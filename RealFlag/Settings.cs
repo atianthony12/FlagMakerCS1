@@ -269,6 +269,13 @@ namespace RealFlag
         public static BoolSetting NewSnapWalls { get; private set; }
 
         /// <summary>
+        /// A new flag stands on what is under the pointer -- a roof, a road, a bridge, the ground --
+        /// and may snap to walls and roof edges; off, on the ground alone (the tool's raycast
+        /// ignores buildings and networks, as Prop Control's snapping switch does; FlagTool).
+        /// </summary>
+        public static BoolSetting NewSnapping { get; private set; }
+
+        /// <summary>
         /// The New flag window's placement preset (UI.PlacementPreset: Default, Wall flag, Banner,
         /// or Custom), DERIVED from the settings it writes -- never in the file; choosing one sets
         /// them.
@@ -536,6 +543,9 @@ namespace RealFlag
             /// <summary>On (2026-11-19, the author's brief): a wall flag goes on the wall the pointer is on.</summary>
             public const bool SnapWalls = true;
 
+            /// <summary>On (2026-11-29): flags stand on roofs, roads and bridges, as they always did.</summary>
+            public const bool Snapping = true;
+
             /// <summary>On: a banner from its top never swings back behind its hoist (the author, 2026-11-09).</summary>
             public const bool BackPlate = true;
 
@@ -676,6 +686,7 @@ namespace RealFlag
                 NewLineAlong = new BoolSetting("NewLineAlong", Defaults.LineAlong);
                 NewSnapEdges = new BoolSetting("NewSnapEdges", Defaults.SnapEdges);
                 NewSnapWalls = new BoolSetting("NewSnapWalls", Defaults.SnapWalls);
+                NewSnapping = new BoolSetting("NewSnapping", Defaults.Snapping);
                 NewPreset = new IntSetting("NewPreset", UI.PlacementPreset.Default, true);
                 NewBackPlate = new BoolSetting("NewBackPlate", Defaults.BackPlate);
                 NewHeight = new FloatSetting("NewHeight", Defaults.Height);

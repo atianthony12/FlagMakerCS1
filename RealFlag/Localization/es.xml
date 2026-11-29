@@ -347,6 +347,7 @@
   <String key="Placing.Circle">Círculo</String>
   <String key="NewLineSpacing.Label">Separación</String>
   <String key="NewLineAlong.Label">Apuntar según la línea</String>
+  <String key="NewSnapping.Label">Ajuste</String>
   <String key="NewSnapWalls.Label">Ajustar a paredes</String>
   <String key="NewSnapEdges.Label">Ajustar a bordes</String>
   <String key="NewBackPlate.Label">Placa trasera</String>

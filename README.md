@@ -127,6 +127,7 @@ To turn the flag while you place it, right-click (see [Controls](#controls)).
 | --- | --- |
 | **Preset** | **With pole**, **Hanging on wall** (the pole sticks out of the wall under your mouse) or **Banner** (hangs from an arm on its pole): sets how the flag hangs, its pole and its size in one go, never its design. Change any of those yourself and it shows **Custom**. |
 | **Flagpole** | Opens the Flagpole window, see [Flagpoles](#flagpoles). |
+| **Snapping** | On, the flag stands on whatever is under your mouse: a roof, a road, a bridge or the ground. Off, always on the ground, and nothing snaps to walls or edges.[^snapping] |
 | **Snap to walls** | For a flag on a wall pole: it goes on the wall under your mouse. |
 | **Snap to edges** | A banner hanging from its top snaps to the edge of a roof near your mouse, so it hangs down the facade. |
 | **Back plate** | A banner hanging from its top stays in front of a plate along its top edge, never swinging back into the wall behind it. |
@@ -606,6 +607,7 @@ MIT, see [LICENSE](LICENSE).
 
 [^flagcode]: The United States Flag Code, 4 U.S.C. § 7(i): a flag hung vertically shows its union (the corner box) at the top, to the flag's own right.
 [^gizmo]: Inspired by the 3-axis gizmos of *Procedural Objects* (a Cities: Skylines mod) and of 3D editors. The idea only, no code.
+[^snapping]: After the snapping switch of algernon's [*Prop Control*](https://github.com/algernon-A/PropControl) (a Cities: Skylines mod, MIT). The idea only, no code.
 [^cloth]: **The cloth.** T. Jakobsen, *Advanced Character Physics* (GDC 2001); M. Müller, B. Heidelberger, M. Hennix and J. Ratcliff, *Position Based Dynamics* (2007); T.-Y. Kim, N. Chentanez and M. Müller, *Long Range Attachments* (SCA 2012); M. Macklin et al., *Small Steps in Physics Simulation* (SCA 2019).
 [^relax]: **A new flag lowered, not dropped.** A. S. Day, *An introduction to dynamic relaxation* (The Engineer, 1965); M. R. Barnes, *Form-finding and analysis of prestressed nets and membranes* (Computers & Structures, 1988).
 [^drag]: **A moved flag.** The world velocity and inertia scales of NVIDIA PhysX's and Unity's cloth: the idea of dragging a moved flag's cloth only partly.

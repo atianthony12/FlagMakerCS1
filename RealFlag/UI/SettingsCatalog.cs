@@ -1831,6 +1831,25 @@ namespace RealFlag.UI
             AddPoleWear(PanelPage.PoleNew, Settings.NewPole, Settings.NewHoistedFrom, Settings.NewPoleWear, Settings.NewPoleRust,
                         Settings.NewPoleDirt, null, null);
 
+            // Snapping (2026-11-29, the author: "when it's on, flags snap to anything like
+            // buildings, networks, etc. and when it's off, props are always on the ground level",
+            // after Prop Control's switch): off, the new flag stands on the ground under the
+            // pointer, through any roof or road, and snaps to no wall or edge (the two rows below
+            // greyed). One flag at a time: Line Tool's rows lie on the ground either way.
+            Add(new Row
+            {
+                Kind = RowKind.Toggle,
+                Panel = PanelPage.New,
+                Bool = Settings.NewSnapping,
+                DefaultBool = Settings.Defaults.Snapping,
+                AfterChange = () =>
+                {
+                    FlagTool.ForgetSnap();
+                    State("snapping", OnOff(Settings.NewSnapping))();
+                },
+                Enabled = () => Settings.NewPlacing.value == LineFlags.Single,
+            });
+
             // A wall flag goes on the wall the pointer is on (2026-11-19, with the presets): shown
             // only for a pole tilted out by its side hoist (FlagEdgeSnap.WallFlag), one flag at a
             // time as Snap to edges is, not Line Tool's rows.
@@ -1841,7 +1860,7 @@ namespace RealFlag.UI
                 Bool = Settings.NewSnapWalls,
                 DefaultBool = Settings.Defaults.SnapWalls,
                 AfterChange = State("snap to walls", OnOff(Settings.NewSnapWalls)),
-                Enabled = () => Settings.NewPlacing.value == LineFlags.Single,
+                Enabled = () => Settings.NewPlacing.value == LineFlags.Single && Settings.NewSnapping.value,
                 ShownWhile = () => FlagEdgeSnap.WallFlag(Settings.NewPole.value, Settings.NewHoistedFrom.value, Settings.NewTilt.value, Settings.NewLean.value),
             });
 
@@ -1859,7 +1878,8 @@ namespace RealFlag.UI
                 Bool = Settings.NewSnapEdges,
                 DefaultBool = Settings.Defaults.SnapEdges,
                 AfterChange = State("snap to roof edges", OnOff(Settings.NewSnapEdges)),
-                Enabled = () => Settings.NewHoistedFrom.value == FlagHoist.Top && Settings.NewPlacing.value == LineFlags.Single,
+                Enabled = () => Settings.NewHoistedFrom.value == FlagHoist.Top && Settings.NewPlacing.value == LineFlags.Single &&
+                                Settings.NewSnapping.value,
                 ShownWhile = newTop,
             });
 

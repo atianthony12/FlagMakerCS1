@@ -353,6 +353,7 @@
   <String key="Placing.Circle">Circle</String>
   <String key="NewLineSpacing.Label">Spacing</String>
   <String key="NewLineAlong.Label">Point along the line</String>
+  <String key="NewSnapping.Label">Snapping</String>
   <String key="NewSnapWalls.Label">Snap to walls</String>
   <String key="NewSnapEdges.Label">Snap to edges</String>
   <String key="NewBackPlate.Label">Back plate</String>

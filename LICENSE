@@ -138,6 +138,10 @@ techniques were written from scratch after them, and they are credited here with
   The gizmo:
     the idea of Procedural Objects' 3-axis gizmos (a Cities: Skylines mod) and of 3-D
       editors' transform handles -- the idea only; none of their code.
+  Snapping:
+    algernon's Prop Control (a Cities: Skylines mod, MIT; github.com/algernon-A/PropControl)
+      -- its snapping switch: off, the tool's raycast ignores every building and network,
+      so a prop is placed on the ground alone. The idea only; none of its code.
   Picking a flag:
     C. Ericson, "Real-Time Collision Detection" (2005) -- the closest points of two
       segments and the ray against a turned box: the flags' pick volumes; a moving

@@ -153,8 +153,10 @@ SOFTWARE.
 ```
 
 Other mods were read to understand the game's behaviour and to stay compatible with them --
-Move It (how it copies, pastes and restores props, and how it picks and outlines them) and
-Volumetric Weather and Volumetric Explosions (this mod's foundations are theirs). Where another
+Move It (how it copies, pastes and restores props, and how it picks and outlines them),
+algernon's [Prop Control](https://github.com/algernon-A/PropControl) (MIT; its snapping switch:
+off, the tool's raycast ignores buildings and networks, the idea behind the New flag window's
+Snapping row) and Volumetric Weather and Volumetric Explosions (this mod's foundations are theirs). Where another
 mod's behaviour mattered, it was read from its IL; no code from any mod but those two, by the
 same author, is included.
 

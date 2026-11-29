@@ -350,6 +350,7 @@
   <String key="Placing.Circle">Cercle</String>
   <String key="NewLineSpacing.Label">Espacement</String>
   <String key="NewLineAlong.Label">Pointer le long de la ligne</String>
+  <String key="NewSnapping.Label">Aimantation</String>
   <String key="NewSnapWalls.Label">Coller aux murs</String>
   <String key="NewSnapEdges.Label">Coller aux bords</String>
   <String key="NewBackPlate.Label">Plaque arrière</String>

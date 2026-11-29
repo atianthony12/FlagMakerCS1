@@ -337,6 +337,7 @@
   <String key="Placing.Circle">圆形</String>
   <String key="NewLineSpacing.Label">间距</String>
   <String key="NewLineAlong.Label">沿线指向</String>
+  <String key="NewSnapping.Label">吸附</String>
   <String key="NewSnapWalls.Label">吸附墙面</String>
   <String key="NewSnapEdges.Label">吸附边缘</String>
   <String key="NewBackPlate.Label">背板</String>

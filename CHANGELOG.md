@@ -15,6 +15,9 @@ development). On the Steam Workshop:
   you are placing and the one you have selected are held **Flat**, whatever their Motion, so you see
   the whole design while you work on it. Each moves as its Motion says again once placed or let go;
   a Loop flag's loop is still recorded meanwhile.
+- **Snapping** (on by default; the New flag window): on, a new flag stands on whatever is under
+  your mouse, as before: a roof, a road, a bridge or the ground. Off, it always stands on the
+  ground, and Snap to walls and Snap to edges are greyed out.
 
 ## 1.0.0 — 2026-11-27
 

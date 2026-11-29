@@ -37,7 +37,9 @@ namespace RealFlag.Flags
     /// straight down from just above where the pointer's ray met the city: a roof, a road, the
     /// ground -- and for a ray that met a wall's face, the ground in front of it, not a point part
     /// way up the wall; but a pole tilted out from a wall with Snap to walls on (2026-11-19) goes
-    /// on the wall itself, its foot on the face where the pointer is (GhostPlace). The game's raise and lower keys (Page Up, Page Down) move a flag up and down
+    /// on the wall itself, its foot on the face where the pointer is (GhostPlace). With Snapping
+    /// off (Settings.NewSnapping, 2026-11-29) the surface is the ground alone, under any roof or
+    /// road, and nothing snaps to a wall or an edge. The game's raise and lower keys (Page Up, Page Down) move a flag up and down
     /// WHOLE, its pole with it, as Move It moves its selection (ElevationKeys: 0.125 m a step,
     /// Shift x8, Alt /8, repeating after a third of a second held): placing, off that surface
     /// (let go with the window); picking, the selected flag as the gizmo's arrows move it
@@ -422,12 +424,16 @@ namespace RealFlag.Flags
 
             RaycastOutput output;
             Vector3 direction = _mouseRay.direction;
-            if (Cast(_mouseRay, _mouseRayLength, out output))
+            // Placing with Snapping off: the ground alone, through roofs and roads. Picking, the
+            // pointer's place on whatever it is over (the tooltip's).
+            bool place = CurrentMode == Mode.Place;
+            bool city = !place || Snapping;
+            if (Cast(_mouseRay, _mouseRayLength, city, out output))
             {
                 Vector3 raw = output.m_hitPos;
                 Vector3 hit = raw;
-                if (CurrentMode == Mode.Place)
-                    hit = SurfaceUnder(hit, direction);
+                if (place)
+                    hit = SurfaceUnder(hit, direction, city);
 
                 lock (_hitLock)
                 {
@@ -449,8 +455,9 @@ namespace RealFlag.Flags
         /// first ground, roof or road straight down from just above it, a little towards the camera
         /// (<see cref="SurfaceProbeUp"/>, <see cref="SurfaceProbeBack"/>). A roof, a road or the
         /// ground finds itself again; a wall's face, the ground (or a lower roof) in front of it.
+        /// <paramref name="city"/> false (Snapping off): the ground alone.
         /// </summary>
-        private Vector3 SurfaceUnder(Vector3 hit, Vector3 rayDirection)
+        private Vector3 SurfaceUnder(Vector3 hit, Vector3 rayDirection, bool city)
         {
             Vector3 back = new Vector3(-rayDirection.x, 0f, -rayDirection.z);
             float level = back.magnitude;
@@ -458,9 +465,19 @@ namespace RealFlag.Flags
             Vector3 from = hit + back + Vector3.up * SurfaceProbeUp;
 
             RaycastOutput down;
-            if (Cast(new Ray(from, Vector3.down), _mouseRayLength, out down) && down.m_hitPos.y <= from.y)
+            if (Cast(new Ray(from, Vector3.down), _mouseRayLength, city, out down) && down.m_hitPos.y <= from.y)
                 return down.m_hitPos;
             return hit;
+        }
+
+        /// <summary>
+        /// Snapping (Settings.NewSnapping): the new flag stands on roofs, roads and bridges and
+        /// may snap to walls and roof edges; off, on the ground alone. Read on either thread (a
+        /// setting's value).
+        /// </summary>
+        private static bool Snapping
+        {
+            get { return Settings.NewSnapping == null || Settings.NewSnapping.value; }
         }
 
         /// <summary>
@@ -472,7 +489,7 @@ namespace RealFlag.Flags
         {
             get
             {
-                return Settings.NewSnapEdges != null && Settings.NewSnapEdges.value && Settings.NewHoistedFrom != null &&
+                return Snapping && Settings.NewSnapEdges != null && Settings.NewSnapEdges.value && Settings.NewHoistedFrom != null &&
                        Settings.NewHoistedFrom.value == FlagHoist.Top;
             }
         }
@@ -548,7 +565,7 @@ namespace RealFlag.Flags
         {
             get
             {
-                return Settings.NewSnapWalls != null && Settings.NewSnapWalls.value && Settings.NewPole != null &&
+                return Snapping && Settings.NewSnapWalls != null && Settings.NewSnapWalls.value && Settings.NewPole != null &&
                        FlagEdgeSnap.WallFlag(Settings.NewPole.value, Settings.NewHoistedFrom.value, Settings.NewTilt.value, Settings.NewLean.value);
             }
         }
@@ -621,28 +638,35 @@ namespace RealFlag.Flags
 
         private bool _loggedWallFailure;
 
-        /// <summary>The ground, the roofs and the roads (the game's ToolBase.RayCast, on the simulation thread).</summary>
-        private static bool Cast(Ray ray, float length, out RaycastOutput output)
+        /// <summary>
+        /// The ground, the roofs and the roads (the game's ToolBase.RayCast, on the simulation
+        /// thread); <paramref name="city"/> false, the ground alone. Prop Control's way to switch
+        /// its snapping (PropToolPatches.PropSnappingRaycast, MIT): every building, node and
+        /// segment flag ignored. ToolBase.RayCast then skips BuildingManager.RayCast, and
+        /// NetManager.RayCast with both net masks so (its IL, 2026-11-29: each mask compared
+        /// with -1, which Flags.All is for all three).
+        /// </summary>
+        private static bool Cast(Ray ray, float length, bool city, out RaycastOutput output)
         {
             var input = new RaycastInput(ray, length);
             input.m_buildingService = new RaycastService(ItemClass.Service.None, ItemClass.SubService.None, ItemClass.Layer.Default);
             input.m_netService = new RaycastService(ItemClass.Service.None, ItemClass.SubService.None, ItemClass.Layer.Default);
-            input.m_ignoreBuildingFlags = Building.Flags.None;
-            input.m_ignoreSegmentFlags = NetSegment.Flags.None;
-            input.m_ignoreNodeFlags = NetNode.Flags.None;
+            input.m_ignoreBuildingFlags = city ? Building.Flags.None : Building.Flags.All;
+            input.m_ignoreSegmentFlags = city ? NetSegment.Flags.None : NetSegment.Flags.All;
+            input.m_ignoreNodeFlags = city ? NetNode.Flags.None : NetNode.Flags.All;
             return RayCast(input, out output);
         }
 
         /// <summary>
         /// On the SIMULATION thread (an AddAction): from a point along a direction, how far to the
         /// first ground, roof or road -- where a drawn pole's foot stands (FlagRenderer). False if
-        /// nothing is met within <paramref name="length"/>.
+        /// nothing is met within <paramref name="length"/>. A placed flag's, whatever Snapping says.
         /// </summary>
         public static bool CastAlong(Vector3 from, Vector3 direction, float length, out float distance)
         {
             distance = 0f;
             RaycastOutput output;
-            if (!Cast(new Ray(from, direction), length, out output))
+            if (!Cast(new Ray(from, direction), length, true, out output))
                 return false;
 
             distance = Vector3.Dot(output.m_hitPos - from, direction.normalized);
@@ -1322,7 +1346,7 @@ namespace RealFlag.Flags
             Vector3 anchor;
             float angle;
             bool onEdge = GhostPlace(hit, snap, spec, out anchor, out angle);
-            string where = !onEdge ? "" : snap.Wall ? ", on a wall" : ", on a roof's edge";
+            string where = !Snapping ? ", on the ground: Snapping off" : !onEdge ? "" : snap.Wall ? ", on a wall" : ", on a roof's edge";
             float lift = _lift;
 
             // Placed through FlagUndo: Ctrl+Z takes it away again, Ctrl+Y puts it back as placed.
