@@ -80,7 +80,16 @@ namespace RealFlag.UI
         public static void RefreshOpenPanel()
         {
             if (_instance != null)
+            {
                 _instance.RefreshValues();
+                return;
+            }
+
+            // The windows and popups refresh without it too (each only if open).
+            NewFlagPanel.RefreshOpen();
+            PolePanel.RefreshOpen();
+            ImagePanel.RefreshOpen();
+            PatternPanel.RefreshOpen();
         }
 
         public static bool IsOpen

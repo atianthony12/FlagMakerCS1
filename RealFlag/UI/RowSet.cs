@@ -1182,13 +1182,17 @@ namespace RealFlag.UI
             control.Parts.Add(label);
         }
 
-        /// <summary>After a control stored its value: rows with a live-apply hook run it.</summary>
+        /// <summary>
+        /// After a control stored its value: rows with a live-apply hook run it, and every open UI
+        /// is refreshed either way -- rows shown only while another holds (ShownWhile) follow it at
+        /// once. A row with no hook used to refresh nothing: the New flag side's Flagpole popup
+        /// (no hook on any of its rows) kept the concrete block's rows hidden after Base = Block,
+        /// as the Flags panel whose refresh lays the popup out stands aside while New flag is open.
+        /// </summary>
         private static void Changed(Row row)
         {
-            if (row.AfterChange == null)
-                return;
-
-            row.AfterChange();
+            if (row.AfterChange != null)
+                row.AfterChange();
             SettingsCatalog.RefreshAllUIs();
         }
     }
