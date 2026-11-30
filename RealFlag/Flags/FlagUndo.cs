@@ -68,9 +68,9 @@ namespace RealFlag.Flags
         /// <summary>An answer not come within this long, seconds, is no longer waited for (said once; a late one is still taken).</summary>
         private const float WaitLimit = 10f;
 
-        // A flag put back, to be shown selected once the renderer has found its new prop (its scan
-        // goes through the buffer in 16 frames), until then at most -- as it is THEN (Now): another
-        // undo may have changed it meanwhile.
+        // A flag put back, to be shown selected once the renderer has found its new prop (told of it
+        // by FlagRenderer.Expect: its next scan, a frame or two), until then at most -- as it is
+        // THEN (Now): another undo may have changed it meanwhile.
         private static uint _showProp;
         private static float _showUntil;
 
@@ -235,6 +235,8 @@ namespace RealFlag.Flags
             {
                 FlagEntry entry;
                 FlagRenderer r = FlagRenderer.Instance;
+                if (r != null)
+                    r.Expect(_showProp);
                 if (r != null && r.TryGet(_showProp, out entry))
                 {
                     uint prop = _showProp;

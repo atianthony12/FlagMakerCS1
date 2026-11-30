@@ -155,9 +155,10 @@ namespace RealFlag.Flags
         // Placing: a click placed a flag and it is awaited (the author, 2026-11-30: "When a new flag
         // is placed, the new flag modal should close, and the newly placed flag should be
         // selected"). FlagProps.Create answers on the simulation thread (_placedAnswer = the
-        // click's token, _placedProp its prop, under _placedLock); once the renderer has the flag
-        // the New flag window closes and the flag is selected (AwaitPlaced). Meanwhile the ghost
-        // stays where it was placed and clicks do nothing; not seen in PlacedWait, placing goes on.
+        // click's token, _placedProp its prop, under _placedLock); the renderer is then told of the
+        // prop (FlagRenderer.Expect: its next scan finds it, not its 16-frame round), and once it has
+        // the flag the New flag window closes and the flag is selected (AwaitPlaced). Meanwhile the
+        // ghost stays where it was placed and clicks do nothing; not seen in PlacedWait, placing goes on.
         private bool _awaitingPlaced;
         private int _placedToken;
         private float _placedUntil;
@@ -1405,9 +1406,11 @@ namespace RealFlag.Flags
         }
 
         /// <summary>
-        /// Placing, every frame: a flag just placed is awaited. Once the renderer has it, the New
-        /// flag window closes (putting the tool away, the panel back) and the flag is selected (the
-        /// tool out again, picking; the Flags tab on it). Until then the ghost stays where it was
+        /// Placing, every frame: a flag just placed is awaited. Once the simulation thread has made
+        /// its prop, the renderer is told of it (<see cref="FlagRenderer.Expect"/>: a frame or two,
+        /// not the scan's 16); once the renderer has it, the New flag window closes (putting the
+        /// tool away, the panel back) and the flag is selected (the tool out again, picking; the
+        /// Flags tab on it). Until then the ghost stays where it was
         /// placed. Not placed (the city full: said) or not seen in <see cref="PlacedWait"/>: placing
         /// goes on. True while this frame's placing is taken (nothing else to do).
         /// </summary>
@@ -1432,6 +1435,9 @@ namespace RealFlag.Flags
                     _awaitingPlaced = false;
                     return false;
                 }
+
+                if (r != null)
+                    r.Expect(prop);
 
                 FlagEntry entry;
                 if (r != null && r.TryGet(prop, out entry))

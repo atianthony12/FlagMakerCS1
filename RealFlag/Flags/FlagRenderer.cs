@@ -711,6 +711,18 @@ namespace RealFlag.Flags
         private int _layer;
         private bool _ready;
         private int _scanCursor = 1;
+
+        /// <summary>
+        /// Flags the tool has just placed or undo put back, waited for to be selected (<see cref="Expect"/>):
+        /// found by the next Scan, not over its 16 frames. Each with when it was first asked; one not
+        /// there in <see cref="ExpectFor"/> is dropped.
+        /// </summary>
+        private readonly List<uint> _expected = new List<uint>();
+        private readonly List<float> _expectedSince = new List<float>();
+
+        /// <summary>A flag expected and not in the prop buffer this long, seconds, is no longer looked for (the scan still finds it).</summary>
+        private const float ExpectFor = 5f;
+
         private int _refineChanges;
         private int _castSerial;
 
@@ -1090,6 +1102,8 @@ namespace RealFlag.Flags
                 Release(f);
             _flags.Clear();
             _byProp.Clear();
+            _expected.Clear();
+            _expectedSince.Clear();
 
             if (_ghost != null)
                 Release(_ghost);
@@ -1508,6 +1522,11 @@ namespace RealFlag.Flags
             PropInstance[] buffer = Singleton<PropManager>.instance.m_props.m_buffer;
             int end = Math.Min(buffer.Length, _scanCursor + ScanPerFrame);
 
+            // A flag just placed or put back, to be selected: found now, not over 16 frames (up to
+            // 2 s at the author's frame rates).
+            if (_expected.Count > 0)
+                FindExpected(buffer);
+
             // Line Tool's row, as soon as it is placed: all of it found now, not over 16 frames
             // (seconds at the author's frame rates, the preview gone and the flags not there yet).
             if (LineFlags.IsOut)
@@ -1541,6 +1560,42 @@ namespace RealFlag.Flags
         }
 
         private bool _scannedAll;
+
+        /// <summary>
+        /// A flag the tool (FlagTool.AwaitPlaced) or undo (FlagUndo.Tick) waits to select: the next
+        /// Scan looks at its prop first. Only noted here: the renderer adds it in its own frame
+        /// (Invariant 2). Main thread; asked again each frame while waiting, so a repeat is ignored.
+        /// </summary>
+        public void Expect(uint prop)
+        {
+            if (prop == 0 || _byProp.ContainsKey(prop) || _expected.Contains(prop))
+                return;
+
+            _expected.Add(prop);
+            _expectedSince.Add(Time.realtimeSinceStartup);
+        }
+
+        /// <summary>Scan's first look: each expected prop there is added; known or added, or out of the buffer, or waited for too long: no longer expected.</summary>
+        private void FindExpected(PropInstance[] buffer)
+        {
+            float now = Time.realtimeSinceStartup;
+            for (int i = _expected.Count - 1; i >= 0; i--)
+            {
+                uint prop = _expected[i];
+                bool done = prop >= buffer.Length || _byProp.ContainsKey(prop);
+                if (!done && (buffer[prop].m_flags & (ushort)PropInstance.Flags.Created) != 0 && FlagPrefab.IsFlagIndex(buffer[prop].m_infoIndex))
+                {
+                    Add(prop);
+                    done = true;
+                }
+
+                if (done || now - _expectedSince[i] > ExpectFor)
+                {
+                    _expected.RemoveAt(i);
+                    _expectedSince.RemoveAt(i);
+                }
+            }
+        }
 
         private FlagInstance Add(uint prop)
         {

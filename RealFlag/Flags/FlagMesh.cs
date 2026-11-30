@@ -367,8 +367,11 @@ namespace RealFlag.Flags
         /// colour space, and a vector (unlike a colour property) is passed as it is. A country's
         /// flag sets its image (FlagImages: made on first use) and _RFUseImage; so does a picture
         /// of the player's, with where it lies on the cloth (FlagCrop's map: _RFImageMap and
-        /// _RFImageMap2) and what its see-through parts do (_RFImageThrough). Without its image a
-        /// flag falls back to its pattern. The cloth's darkness goes in as FlagSpec.Brightness, a
+        /// _RFImageMap2) and what its see-through parts do (_RFImageThrough). Under Color (Through)
+        /// those parts, and whatever of the flag the picture leaves uncovered, show the fill colour
+        /// (Colour1): the pattern goes in as Plain, the spec's own left alone (since 2026-11-30, the
+        /// author: "Just Color is fine. We'll do the pattern backfill later if anything"). Without
+        /// its image a flag falls back to its pattern. The cloth's darkness goes in as FlagSpec.Brightness, a
         /// multiplier on all of it. Its wear, dirt and holes go in as _RFWear (x, y, z; w 1 for a
         /// flag hoisted from its top, whose "down" runs along the fly) with the scatter's seed
         /// (FlagWear.SeedFor its prop); how torn as _RFTear (x the fly, y the top and bottom edges);
@@ -388,7 +391,6 @@ namespace RealFlag.Flags
             block.SetVector(IdColour1, Linear(spec.Colour1));
             block.SetVector(IdColour2, Linear(spec.Colour2));
             block.SetVector(IdColour3, Linear(spec.Colour3));
-            block.SetFloat(IdPattern, spec.Pattern);
             block.SetFloat(IdAspect, FlagProportion.Ratio(spec.Proportion));
             block.SetFloat(IdLength, spec.Length);
             block.SetFloat(IdBrightness, spec.Brightness);
@@ -420,6 +422,8 @@ namespace RealFlag.Flags
             block.SetVector(IdImageMap, new Vector4(map.Ox, map.Oy, map.Ax, map.Ay));
             block.SetVector(IdImageMap2, new Vector4(map.Bx, map.By, map.EdgeS, map.EdgeT));
             block.SetFloat(IdImageThrough, through ? 1f : 0f);
+            // Under Color the fill shows round the picture, not the pattern: Plain draws Colour1.
+            block.SetFloat(IdPattern, through ? FlagPattern.Plain : spec.Pattern);
         }
 
         public static Vector4 Linear(uint rgb)

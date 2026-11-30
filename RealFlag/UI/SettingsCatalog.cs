@@ -1937,6 +1937,29 @@ namespace RealFlag.UI
             return display >= row.Min - slack && display <= row.Max + slack;
         }
 
+        /// <summary>
+        /// A value brought within what the setting's row allows: one that <see cref="Fits(FloatSetting, float)"/>
+        /// comes back as it is, bit for bit; one out of the range its nearest end (in the row's units,
+        /// percentages as fractions); NaN or infinity the row's default. No row, or no range: as it is.
+        /// </summary>
+        public static float Clamp(FloatSetting setting, float value)
+        {
+            if (Fits(setting, value))
+                return value;
+
+            Row row = setting != null ? RowOf(setting) : null;
+            if (row == null)
+                return value;
+            if (float.IsNaN(value) || float.IsInfinity(value))
+                return row.DefaultFloat;
+            if (!(row.Max > row.Min))
+                return value;
+
+            float display = row.Kind == RowKind.Percent ? value * 100f : value;
+            display = Math.Max(row.Min, Math.Min(row.Max, display));
+            return row.Kind == RowKind.Percent ? display / 100f : display;
+        }
+
         /// <summary>A value the setting's row offers: one of its choices (any sum of them for bits), or within its range. No row: any.</summary>
         public static bool Fits(IntSetting setting, int value)
         {
@@ -2499,7 +2522,6 @@ namespace RealFlag.UI
                 Kind = RowKind.Toggle,
                 Panel = PanelPage.Settings,
                 Options = OptionsPage.General,
-                Group = "Flags",
                 Bool = Settings.FreezeDesigning,
                 DefaultBool = Settings.Defaults.FreezeDesigning,
                 AfterChange = State("the flag being placed or edited is held flat", OnOff(Settings.FreezeDesigning)),

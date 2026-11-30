@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RealFlag.UI
 {
     /// <summary>
-    /// The in-game panel (F6), three tabs: Flags (every flag in the city -- a click selects one to
+    /// The in-game panel (F6), two tabs: Flags (every flag in the city -- a click selects one to
     /// edit -- and the "+ New flag" button that opens the <see cref="NewFlagPanel"/> beside it) and
     /// Settings (the wind -- the game's unless the player sets their own -- and the cloth). The
     /// author first asked for "two tabs: Create new and Existing Flags", then "Wind should be by

@@ -455,6 +455,32 @@ $newTarget.Remember(101)
 (Setting "NewRopes").value = 2
 Check "shown: the copy changed: the copy, not saved" (Shown) "1:101"
 
+# Saved over from the other window (PresetBar.SaveClicked, the author's call 2026-11-30): a window
+# showing the player's preset unchanged (ShowsSaved) is forgotten, so it shows "(unsaved preset)",
+# never "X (not saved)" for values it did not change (its Save would write the old ones back).
+Check "shown elsewhere: each window's other is the other one" ("" + [object]::ReferenceEquals($targetType.GetMethod("Other").Invoke($null, @($newTarget)), $targetType.GetField("Sel").GetValue($null)) + "," + [object]::ReferenceEquals($targetType.GetMethod("Other").Invoke($null, @($targetType.GetField("Sel").GetValue($null))), $newTarget)) "True,True"
+$newTarget.Remember(100)
+$write.Invoke($null, @($back.List[0].Values))
+Check "shown elsewhere: the player's preset shown unchanged: ShowsSaved (any case)" ("" + $newTarget.ShowsSaved('MINE & "yours" <1>') + "," + $newTarget.ShowsSaved("Same as Banner")) "True,False"
+(Setting "NewRopes").value = 2
+Check "shown elsewhere: a row changed: not ShowsSaved" ($newTarget.ShowsSaved('Mine & "yours" <1>')) "False"
+$newTarget.Forget()
+$write.Invoke($null, @($presets.GetValue(2)))
+Check "shown elsewhere: a built-in shown (Banner): not ShowsSaved" ("" + (Shown) + "," + $newTarget.ShowsSaved("Banner") + "," + $newTarget.ShowsSaved("Same as Banner")) "0:2,False,False"
+$newTarget.Remember(100)
+$write.Invoke($null, @($back.List[0].Values))
+Check "shown elsewhere: the player's preset shown" (Shown) "0:100"
+$over = $back.List[0].Values
+$valuesType.GetField("Tilt").SetValue($over, [single]40)
+$saved = [Activator]::CreateInstance($listType)
+$saved.Add((NewSaved $back.List[0].Name $over))
+$saved.Add($back.List[1])
+$storeType.GetMethod("SetForTest").Invoke($null, @(, $saved))
+Check "shown elsewhere: saved over with other values: 'X (not saved)' until forgotten" (Shown) "1:100"
+$newTarget.Forget()
+Check "shown elsewhere: forgotten: '(unsaved preset)'" (Shown) "2:3"
+$storeType.GetMethod("SetForTest").Invoke($null, @(, $back.List))
+
 # The height is compared only for a pole that stands (a selected flag's Pole height is New flag's
 # otherwise, FlagEditor.Fill): a crossbar (tilted past 60 degrees) of any height is its preset.
 $cross = $presets.GetValue(1)

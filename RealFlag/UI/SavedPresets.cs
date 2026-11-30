@@ -242,16 +242,18 @@ namespace RealFlag.UI
 
     /// <summary>
     /// The player's placement presets, FlagMaker\Presets.xml beside Patterns.xml: for every city,
-    /// kept when the mod is not, in no save. The New flag window's Preset dropdown lists them after
-    /// the three built-in ones (PlacementPreset), the panel's Presets tab saves, renames and deletes
-    /// them (PresetsView). Choosing one COPIES its values into the New flag window's settings, so
-    /// changing or deleting one never touches a flag. Main thread.
+    /// kept when the mod is not, in no save. The Preset row's dropdown lists them after the three
+    /// built-in ones (PlacementPreset); the row itself (PresetBar, in the New flag window and on the
+    /// selected flag) saves, saves as and deletes them. Choosing one COPIES its values into the
+    /// window's settings (New flag's or the selected flag's), so changing or deleting one never
+    /// touches a flag. Main thread.
     /// </summary>
     /// <remarks>
-    /// As SavedPatterns: read again when the file changes (looked at by the Presets tab every
-    /// second, and when the New flag window opens -- never by PlacementPreset.Of, which runs every
-    /// frame and offline); what this copy cannot read is copied to Presets.bad.xml before the next
-    /// save writes over it, and nothing is written if that fails.
+    /// As SavedPatterns: read again when the file changes (looked at when the panel is built by
+    /// FlagsPanel, when the New flag window opens in NewFlagPanel.Open, and as a Preset row's list
+    /// opens in PresetBar -- never by PlacementPreset.Of, which runs every frame and offline);
+    /// what this copy cannot read is copied to Presets.bad.xml before the next save writes over
+    /// it, and nothing is written if that fails.
     /// </remarks>
     public static class SavedPresets
     {
@@ -263,6 +265,9 @@ namespace RealFlag.UI
         private static DateTime _seenTime;
         private static long _seenLength = -1;
         private static bool _read, _unreadParts, _warnedRead;
+
+        /// <summary>The last look at the file could not read it (open in an editor, say): the list is not the file's, so nothing is written over it (<see cref="ReadBeforeWriting"/>).</summary>
+        private static bool _readFailed;
 
         /// <summary>Goes up whenever the list changes.</summary>
         public static int Version { get; private set; }
@@ -312,6 +317,7 @@ namespace RealFlag.UI
                     bool had = List.Count > 0;
                     List.Clear();
                     _read = true;
+                    _readFailed = false;
                     _unreadParts = false;
                     _seenLength = -1;
                     if (had)
@@ -320,7 +326,10 @@ namespace RealFlag.UI
                 }
 
                 if (_read && file.Length == _seenLength && file.LastWriteTimeUtc == _seenTime)
+                {
+                    _readFailed = false;
                     return;
+                }
 
                 string text = File.ReadAllText(file.FullName);
                 _read = true;
@@ -332,6 +341,7 @@ namespace RealFlag.UI
                     ? new List<SavedPreset>()
                     : SavedPresetFile.Read(text, PlacementPreset.Presets[PlacementPreset.Default], PlacementPreset.IsBuiltInName,
                                            PlacementPreset.Fits, out skipped);
+                _readFailed = false;
                 List.Clear();
                 if (presets == null)
                 {
@@ -351,18 +361,38 @@ namespace RealFlag.UI
             }
             catch (Exception e)
             {
-                // Not read (open in an editor, say): as it was, and tried again at the next look.
+                // Not read (open in an editor, say): as it was, and tried again at the next look --
+                // read again then, even if it looks unchanged (a throw after the read). Nothing is
+                // written over it meanwhile (ReadBeforeWriting).
                 if (!_warnedRead)
                     Log.Warn("presets: could not read " + FileName + ": " + e.Message);
                 _warnedRead = true;
+                _read = false;
+                _readFailed = true;
             }
         }
 
-        /// <summary>Keeps a preset under its name, in the place of one by that name. False if the file could not be written: nothing changed.</summary>
+        /// <summary>
+        /// The file as it is now, not as it was at the last look (as SavedPatterns'); false, said,
+        /// if it could not be read just now: the list in memory is not what is in it, so writing it
+        /// would lose the presets there (a file that reads but is not a presets file is another
+        /// case: kept as Presets.bad.xml by Commit).
+        /// </summary>
+        private static bool ReadBeforeWriting()
+        {
+            Refresh();
+            if (!_readFailed)
+                return true;
+
+            Log.Warn("presets: " + FileName + " could not be read just now, so it is not written over");
+            return false;
+        }
+
+        /// <summary>Keeps a preset under its name, in the place of one by that name. False if the file could not be read or written: nothing changed.</summary>
         public static bool Store(SavedPreset preset)
         {
-            // The file as it is now, not as it was at the last look (as SavedPatterns.Store).
-            Refresh();
+            if (!ReadBeforeWriting())
+                return false;
 
             var list = new List<SavedPreset>(List);
             int at = list.FindIndex(p => string.Equals(p.Name, preset.Name, StringComparison.OrdinalIgnoreCase));
@@ -378,28 +408,10 @@ namespace RealFlag.UI
             return true;
         }
 
-        /// <summary>One of the player's presets under a new name, in its place in the list. False if there is none by the old name, or the file could not be written.</summary>
-        public static bool Rename(string from, string to)
-        {
-            Refresh(); // as Store
-
-            var list = new List<SavedPreset>(List);
-            int at = list.FindIndex(p => string.Equals(p.Name, from, StringComparison.OrdinalIgnoreCase));
-            if (at < 0)
-                return false;
-
-            SavedPreset old = list[at];
-            list[at] = new SavedPreset { Name = to, Values = old.Values, Extra = old.Extra };
-            if (!Commit(list))
-                return false;
-
-            Log.Msg("presets: '" + old.Name + "' renamed '" + to + "'");
-            return true;
-        }
-
         public static bool Delete(string name)
         {
-            Refresh(); // as Store
+            if (!ReadBeforeWriting()) // as Store
+                return false;
 
             var list = new List<SavedPreset>(List);
             int removed = list.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -449,6 +461,7 @@ namespace RealFlag.UI
                 _seenLength = file.Length;
                 _seenTime = file.LastWriteTimeUtc;
                 _read = true;
+                _readFailed = false;
                 _unreadParts = false;
                 List.Clear();
                 List.AddRange(list);

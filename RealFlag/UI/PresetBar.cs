@@ -619,6 +619,11 @@ namespace RealFlag.UI
             if (own == null)
                 return;
 
+            // The other window showing this preset as it was keeps those values, now no longer the
+            // preset's: "(unsaved preset)" there, not "X (not saved)" (its Save would write them back).
+            PresetTarget other = PresetTarget.Other(_target);
+            bool otherShowed = other.ShowsSaved(own.Name);
+
             var preset = new SavedPreset { Name = own.Name, Values = ValuesNow(), Extra = own.Extra };
             if (!SavedPresets.Store(preset))
             {
@@ -627,7 +632,10 @@ namespace RealFlag.UI
             }
 
             _target.Remember(PlacementPreset.UserBase + SavedPresets.IndexOf(preset.Name));
-            Log.Msg("presets: " + _target.Who + "'s settings saved over '" + preset.Name + "'");
+            if (otherShowed)
+                other.Forget();
+            Log.Msg("presets: " + _target.Who + "'s settings saved over '" + preset.Name + "'" +
+                    (otherShowed ? "; " + other.Who + " showed it as it was: no preset picked there now" : ""));
             SettingsCatalog.RefreshAllUIs(); // listed again there (SavedPresets.Version moved)
         }
 
@@ -680,11 +688,21 @@ namespace RealFlag.UI
             }
         }
 
-        /// <summary>The window's settings as a preset keeps them: its holds as the row keeps them (FlagMaker.xml's reading masks them too).</summary>
+        /// <summary>
+        /// The window's settings as a preset keeps them: its holds as the row keeps them (FlagMaker.xml's
+        /// reading masks them too), every number within its row's range (PlacementPreset.Clamped: what
+        /// is written is read back; a selected flag's pole can be under 1 m or over 200 m).
+        /// </summary>
         private PlacementValues ValuesNow()
         {
             PlacementValues values = _target.Now();
             values.Held &= FlagHold.All;
+
+            bool clamped;
+            values = PlacementPreset.Clamped(values, out clamped);
+            if (clamped)
+                Log.Msg("presets: " + _target.Who + "'s settings brought within the rows' ranges to be saved (" + PlacementPreset.Describe(values) + ")");
+
             if (!PlacementPreset.Fits(values))
                 Log.Warn("presets: " + _target.Who + "'s settings are outside a row's range (" + PlacementPreset.Describe(values) +
                          "): saved, but the next read of " + SavedPresets.FileName + " will leave this preset out");

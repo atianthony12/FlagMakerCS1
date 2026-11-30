@@ -35,12 +35,14 @@ development). On the Steam Workshop:
   selected, ready to change or move. Click **+ New flag** again for the next one.
 - **The Preset row**: no more **Custom** entry. Change a preset of yours and it shows "(not saved)"
   after its name; change a built-in one and it shows **(unsaved preset)**. **Save**, **Save as** and
-  **Delete** sit beside the dropdown. Picking another preset asks first when your setup isn't saved.
+  **Delete** sit beside the dropdown. Picking another preset asks first when your setup isn't saved;
+  the row's reset icon undoes your changes to the preset.
 - **The Flagpole window** is in folding sections (Pole, Colors and finish, Ropes, Concrete block,
   Wear and tear), and its title is just **Flagpole**. The block's wear is under Wear and tear.
-- **The Image window**: "See-through parts" is now **Transparency**, and "Show flag" is now **Color**.
+- **The Image window**: "See-through parts" is now **Transparency**, and "Show flag" is now **Color**:
+  a picture's see-through parts show one color, the fill color, no longer the flag's pattern.
 - **Back plate** is now **Keep off walls**, with a tooltip saying what it does.
-- **Lock width and height** is a lock button between the Width and Height sliders.
+- **Lock width and height** is a lock icon beside the Width slider's name.
 - **Cut depth** shows only for a shape that has a cut.
 - The selected flag's **Go to**, **Copy** and **Delete** are smaller, in one row, with icons.
 

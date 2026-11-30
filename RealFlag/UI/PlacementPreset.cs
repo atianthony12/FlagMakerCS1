@@ -132,7 +132,13 @@ namespace RealFlag.UI
             return own != null;
         }
 
-        /// <summary>A name the player may not give a preset of theirs: a built-in one's in the game's language or English, whatever the case.</summary>
+        /// <summary>
+        /// A name the player may not give a preset of theirs: a built-in one's in ANY language the
+        /// mod has a file for (Localization.InEveryLanguage) or the log's English, whatever the case --
+        /// so a preset named in one language never clashes with a built-in one after the language
+        /// changes (it would be left out of the list at the next read). Asked when a name is
+        /// entered and when Presets.xml is read; the languages are read once.
+        /// </summary>
         public static bool IsBuiltInName(string name)
         {
             if (string.IsNullOrEmpty(name))
@@ -143,6 +149,12 @@ namespace RealFlag.UI
                 if (string.Equals(name, Localization.Get(NameKeys[i]), StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, LogName(i), StringComparison.OrdinalIgnoreCase))
                     return true;
+
+                foreach (string text in Localization.InEveryLanguage(NameKeys[i]))
+                {
+                    if (string.Equals(name, text, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
             }
 
             return false;
@@ -168,6 +180,40 @@ namespace RealFlag.UI
                    SettingsCatalog.Fits(Settings.NewRopeThickness, v.RopeThickness) && SettingsCatalog.Fits(Settings.NewPoleFinish, v.PoleFinish) &&
                    SettingsCatalog.Fits(Settings.NewBlockShape, v.BlockShape) && SettingsCatalog.Fits(Settings.NewBlockWidth, v.BlockWidth) &&
                    SettingsCatalog.Fits(Settings.NewBlockHeight, v.BlockHeight) && SettingsCatalog.Fits(Settings.NewBlockWear, v.BlockWear);
+        }
+
+        /// <summary>
+        /// The values with every number <see cref="Fits"/> checks brought within its row's range
+        /// (SettingsCatalog.Clamp: what fits stays bit for bit), so a preset saved from them is read
+        /// back (a selected flag's pole can be shorter or taller than the Pole height row allows).
+        /// The choices are left as they are. <paramref name="changed"/>: any number moved.
+        /// </summary>
+        public static PlacementValues Clamped(PlacementValues v, out bool changed)
+        {
+            changed = false;
+            v.Tilt = Clamp(Settings.NewTilt, v.Tilt, ref changed);
+            v.Lean = Clamp(Settings.NewLean, v.Lean, ref changed);
+            v.Height = Clamp(Settings.NewHeight, v.Height, ref changed);
+            v.PolePosition = Clamp(Settings.NewPolePosition, v.PolePosition, ref changed);
+            v.Length = Clamp(Settings.NewLength, v.Length, ref changed);
+            v.PoleThickness = Clamp(Settings.NewPoleThickness, v.PoleThickness, ref changed);
+            v.PoleShine = Clamp(Settings.NewPoleShine, v.PoleShine, ref changed);
+            v.PoleWear = Clamp(Settings.NewPoleWear, v.PoleWear, ref changed);
+            v.PoleRust = Clamp(Settings.NewPoleRust, v.PoleRust, ref changed);
+            v.PoleDirt = Clamp(Settings.NewPoleDirt, v.PoleDirt, ref changed);
+            v.RopeThickness = Clamp(Settings.NewRopeThickness, v.RopeThickness, ref changed);
+            v.BlockWidth = Clamp(Settings.NewBlockWidth, v.BlockWidth, ref changed);
+            v.BlockHeight = Clamp(Settings.NewBlockHeight, v.BlockHeight, ref changed);
+            v.BlockWear = Clamp(Settings.NewBlockWear, v.BlockWear, ref changed);
+            return v;
+        }
+
+        private static float Clamp(FloatSetting setting, float value, ref bool changed)
+        {
+            float clamped = SettingsCatalog.Clamp(setting, value);
+            if (!clamped.Equals(value))
+                changed = true;
+            return clamped;
         }
 
         /// <summary>
@@ -453,6 +499,31 @@ namespace RealFlag.UI
         {
             Who = who;
             _sel = sel;
+        }
+
+        /// <summary>The other window: the selected flag's for New flag's, New flag's for the selected flag's.</summary>
+        public static PresetTarget Other(PresetTarget target)
+        {
+            return ReferenceEquals(target, New) ? Sel : New;
+        }
+
+        /// <summary>
+        /// This window's row shows the PLAYER's preset by this name (any case), unchanged: its values
+        /// those listed now. Saved over from the other window, it then drops to "(unsaved preset)"
+        /// (<see cref="Forget"/>), never "X (not saved)" for values it did not change (the author,
+        /// 2026-11-30; PresetBar.SaveClicked). No language file read.
+        /// </summary>
+        public bool ShowsSaved(string name)
+        {
+            if (!Ready || string.IsNullOrEmpty(name))
+                return false;
+
+            PresetShown shown = PlacementPreset.Shown(this);
+            if (shown.State != PresetState.Preset)
+                return false;
+
+            SavedPreset own = PlacementPreset.Own(shown.Value);
+            return own != null && string.Equals(own.Name, name, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Its settings exist (Settings.Init has run, or the offline test built them).</summary>

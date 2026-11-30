@@ -712,7 +712,7 @@ namespace RealFlag.Flags
 
         /// <summary>
         /// A <see cref="FlagImageAlpha"/> value: the picture's see-through parts cut out of the
-        /// flag (a shaped flag, as Nepal's) or showing the flag's own pattern (a logo on it).
+        /// flag (a shaped flag, as Nepal's) or showing the fill colour, Colour1 (a logo on it).
         /// </summary>
         public int ImageAlpha;
 
@@ -1253,7 +1253,7 @@ namespace RealFlag.Flags
                          (Math.Abs(ImageX - 0.5f) > 1e-3f || Math.Abs(ImageY - 0.5f) > 1e-3f
                              ? ", middle at " + ImageX.ToString("0.###", inv) + "/" + ImageY.ToString("0.###", inv)
                              : "") +
-                         (ImageAlpha == FlagImageAlpha.Through ? ", the flag through its see-through parts" : "") + ") over " + design;
+                         (ImageAlpha == FlagImageAlpha.Through ? ", the fill color through its see-through parts" : "") + ") over " + design;
             string text = design + ", " + Length.ToString("0.##", inv) + " m at " + FlagProportion.Name(Proportion) + ", waviness " +
                           (Waviness * 100f).ToString("F0", inv) + "%";
             if (Cut != FlagCut.Rectangle)
@@ -1451,8 +1451,10 @@ namespace RealFlag.Flags
     /// What a player's picture's see-through parts do (FlagSpec.ImageAlpha): stored by VALUE in the
     /// save and the settings file, APPEND ONLY. Cut: they are holes in the flag -- a pennant's or a
     /// swallowtail's PNG makes a shaped flag, as Nepal's country image does (the default, the
-    /// author's choice). Through: the flag's own pattern and colours show there -- a logo on a
-    /// coloured flag.
+    /// author's choice). Through ("Color" in the Image window): the fill colour, Colour1, shows
+    /// there -- a logo on a coloured flag; the pattern is not drawn under the picture (since
+    /// 2026-11-30, the author: "Just Color is fine. We'll do the pattern backfill later if
+    /// anything"), the flag's Pattern kept for when the picture goes or it is Cut again.
     /// </summary>
     public static class FlagImageAlpha
     {

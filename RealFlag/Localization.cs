@@ -48,6 +48,9 @@ namespace RealFlag
 
         private static readonly HashSet<string> Reported = new HashSet<string>();
 
+        /// <summary><see cref="InEveryLanguage"/>'s answers, by key.</summary>
+        private static readonly Dictionary<string, string[]> EveryLanguage = new Dictionary<string, string[]>();
+
         private static Dictionary<string, string> _english;
         private static Dictionary<string, string> _current;
         private static string _currentCode;
@@ -62,6 +65,38 @@ namespace RealFlag
         public static string Get(string key, params object[] args)
         {
             return Format(key, Get(key), args);
+        }
+
+        /// <summary>
+        /// A key's text in every language the mod has a file for (each once), read once and kept: a
+        /// name that must not clash in any of them, whatever the language later (PlacementPreset.IsBuiltInName).
+        /// A file that cannot be read is left out (said by <see cref="Table"/>); never throws.
+        /// </summary>
+        public static string[] InEveryLanguage(string key)
+        {
+            string[] texts;
+            if (EveryLanguage.TryGetValue(key, out texts))
+                return texts;
+
+            var found = new List<string>();
+            try
+            {
+                foreach (string code in Available())
+                {
+                    Dictionary<string, string> table = Table(code);
+                    string text;
+                    if (table != null && table.TryGetValue(key, out text) && !string.IsNullOrEmpty(text) && !found.Contains(text))
+                        found.Add(text);
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Warn("localization: could not look up '" + key + "' in every language: " + e.Message);
+            }
+
+            texts = found.ToArray();
+            EveryLanguage[key] = texts;
+            return texts;
         }
 
         /// <summary>True if the English file has this key: the startup self-check.</summary>

@@ -42,7 +42,7 @@
 #                                  4 burgee, 5 pointed, 6 rounded), a depth in percent after a colon (33 by default)
 #   ... -Images "a.png,b.jpg" -ImageDir <folder>   pictures of the player's, laid on -Patterns' first pattern
 #   ... -Crops "0.5,0.5,1,0|0.3,0.5,2,1"           each picture once per crop: the middle x,y on it, zoom, quarter turns
-#   ... -Through                   their see-through parts show the pattern (else cut out)
+#   ... -Through                   their see-through parts show the fill, Color 1 (else cut out)
 #   ... -Motion still              a flag that keeps one shape (StillPose; -Winds ignored): each -Times
 #                                  column the shape after that many seconds of its breeze, "-1" its own
 #                                  time (StillPose.StepsFor); "flat": laid flat

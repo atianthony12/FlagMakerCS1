@@ -164,6 +164,9 @@ namespace RealFlag.Flags
         private static long _seenLength = -1;
         private static bool _read, _unreadParts, _warnedRead;
 
+        /// <summary>The last look at the file could not read it (open in an editor, say): the list is not the file's, so nothing is written over it (<see cref="ReadBeforeWriting"/>).</summary>
+        private static bool _readFailed;
+
         /// <summary>Goes up whenever the list changes.</summary>
         public static int Version { get; private set; }
 
@@ -201,6 +204,7 @@ namespace RealFlag.Flags
                     bool had = List.Count > 0;
                     List.Clear();
                     _read = true;
+                    _readFailed = false;
                     _unreadParts = false;
                     _seenLength = -1;
                     if (had)
@@ -209,7 +213,10 @@ namespace RealFlag.Flags
                 }
 
                 if (_read && file.Length == _seenLength && file.LastWriteTimeUtc == _seenTime)
+                {
+                    _readFailed = false;
                     return;
+                }
 
                 string text = File.ReadAllText(file.FullName);
                 _read = true;
@@ -218,6 +225,7 @@ namespace RealFlag.Flags
 
                 int skipped = 0;
                 List<SavedPattern> patterns = text.Trim().Length == 0 ? new List<SavedPattern>() : SavedPatternFile.Read(text, out skipped);
+                _readFailed = false;
                 List.Clear();
                 if (patterns == null)
                 {
@@ -237,19 +245,39 @@ namespace RealFlag.Flags
             }
             catch (Exception e)
             {
-                // Not read (open in an editor, say): as it was, and tried again at the next look.
+                // Not read (open in an editor, say): as it was, and tried again at the next look --
+                // read again then, even if it looks unchanged (a throw after the read). Nothing is
+                // written over it meanwhile (ReadBeforeWriting).
                 if (!_warnedRead)
                     Log.Warn("patterns: could not read " + FileName + ": " + e.Message);
                 _warnedRead = true;
+                _read = false;
+                _readFailed = true;
             }
         }
 
-        /// <summary>Keeps a pattern under its name, in the place of one by that name. False if the file could not be written: nothing changed.</summary>
+        /// <summary>
+        /// The file as it is now, not as it was at the last look (up to a second ago): what another
+        /// game or a hand edit added meanwhile was written over (the 2026-11-07 sweep). False, said,
+        /// if it could not be read just now: the list in memory is not what is in it, so writing it
+        /// would lose the patterns there (a file that reads but is not a patterns file is another
+        /// case: kept as Patterns.bad.xml by Commit).
+        /// </summary>
+        private static bool ReadBeforeWriting()
+        {
+            Refresh();
+            if (!_readFailed)
+                return true;
+
+            Log.Warn("patterns: " + FileName + " could not be read just now, so it is not written over");
+            return false;
+        }
+
+        /// <summary>Keeps a pattern under its name, in the place of one by that name. False if the file could not be read or written: nothing changed.</summary>
         public static bool Store(SavedPattern pattern)
         {
-            // The file as it is now, not as it was at the last look (up to a second ago): what
-            // another game or a hand edit added meanwhile was written over (the 2026-11-07 sweep).
-            Refresh();
+            if (!ReadBeforeWriting())
+                return false;
 
             var list = new List<SavedPattern>(List);
             int at = list.FindIndex(p => string.Equals(p.Name, pattern.Name, StringComparison.OrdinalIgnoreCase));
@@ -268,7 +296,8 @@ namespace RealFlag.Flags
 
         public static bool Delete(string name)
         {
-            Refresh(); // as Store
+            if (!ReadBeforeWriting()) // as Store
+                return false;
 
             var list = new List<SavedPattern>(List);
             int removed = list.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
@@ -319,6 +348,7 @@ namespace RealFlag.Flags
                 _seenLength = file.Length;
                 _seenTime = file.LastWriteTimeUtc;
                 _read = true;
+                _readFailed = false;
                 _unreadParts = false;
                 List.Clear();
                 List.AddRange(list);
