@@ -92,7 +92,6 @@
   <!-- ==================== The in-game panel (F6) ==================== -->
 
   <String key="Tab.Existing">Drapeaux</String>
-  <String key="Tab.Presets">Préréglages</String>
   <String key="Tab.Settings">Réglages</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">Nouveau drapeau</String>
@@ -249,22 +248,22 @@
   <String key="Preset.Default">Avec mât</String>
   <String key="Preset.Wall">Accroché au mur</String>
   <String key="Preset.Banner">Bannière</String>
-  <String key="Preset.Custom">Personnalisé</String>
-  <String key="Presets.EditTip">Enregistrez vos préréglages</String>
-  <String key="Presets.BuiltIn">intégré</String>
-  <String key="Presets.BuiltInTip">Fourni avec le mod. Verrouillé.</String>
-  <String key="Presets.Now">Nouveau drapeau : {0}</String>
-  <String key="Presets.Locked">Les préréglages intégrés ne peuvent pas être modifiés.</String>
-  <String key="Presets.Name">Nom</String>
-  <String key="Presets.NameTip">Nom sous lequel enregistrer.</String>
-  <String key="Presets.Save">Enregistrer</String>
-  <String key="Presets.SaveTip">Enregistre mât, hissage et taille.</String>
-  <String key="Presets.Rename">Renommer</String>
-  <String key="Presets.RenameTip">Renomme celui choisi.</String>
-  <String key="Presets.Delete">Supprimer</String>
-  <String key="Presets.DeleteTip">Supprime celui nommé.</String>
-  <String key="Presets.OpenTip">Ouvre la fenêtre Nouveau drapeau.</String>
-  <String key="Presets.ReplaceConfirm">Remplacer le préréglage « {0} » par les réglages de Nouveau drapeau ?</String>
+  <String key="SelPreset.Label">Préréglage</String>
+  <String key="Preset.NotSaved">{0} (non enregistré)</String>
+  <String key="Preset.Unsaved">(préréglage non enregistré)</String>
+  <String key="Preset.SaveTo">Enregistrer les modifications de ce préréglage</String>
+  <String key="Preset.SaveNew">Enregistrer comme nouveau préréglage</String>
+  <String key="Preset.Delete">Supprimer ce préréglage</String>
+  <String key="Preset.CantSave">Les préréglages intégrés ne peuvent pas être enregistrés</String>
+  <String key="Preset.CantDelete">Les préréglages intégrés ne peuvent pas être supprimés</String>
+  <String key="Preset.UseSaveAs">Utilisez Enregistrer sous pour un nouveau préréglage</String>
+  <String key="Preset.ResetTip">Annuler les modifications de ce préréglage</String>
+  <String key="Preset.Naming">Tapez un nom puis appuyez sur Entrée</String>
+  <String key="Preset.NameTaken">Ce nom est déjà pris.</String>
+  <String key="Preset.NameBuiltIn">Ce nom est celui d’un préréglage intégré.</String>
+  <String key="Preset.Confirm.Discard">Vos modifications de « {0} » ne sont pas enregistrées.\n\nChoisir « {1} » quand même ? Elles seront perdues. Pour les garder, cliquez sur Non puis sur Enregistrer ou Enregistrer sous.</String>
+  <String key="Preset.Confirm.Replace">Cette configuration n’est pas enregistrée comme préréglage.\n\nChoisir « {0} » quand même ? Elle sera remplacée. Pour la garder, cliquez sur Non puis sur Enregistrer sous.</String>
+  <String key="Preset.Confirm.Revert">Annuler vos modifications de « {0} » ?\n\nElles ne sont pas enregistrées et seront perdues.</String>
   <String key="Presets.DeleteConfirm">Supprimer le préréglage « {0} » ? Les drapeaux placés avec lui restent tels quels.</String>
   <String key="Presets.SaveFailed">Impossible d’écrire les préréglages. Rien n’a changé.</String>
 
@@ -279,8 +278,12 @@
   <!-- A pole that stands: its style, its height (metres), its ropes. -->
   <String key="PoleButton.Tall">Mât : {0}, {1} m, cordes : {2}</String>
   <String key="PoleButton.Tilted">, incliné {0}° / {1}°</String>
-  <String key="Tab.PoleNew">Mât du nouveau drapeau</String>
-  <String key="Tab.PoleExisting">Mât du drapeau choisi</String>
+  <String key="Tab.PoleNew">Mât</String>
+  <String key="Tab.PoleExisting">Mât</String>
+  <String key="Group.Pole">Mât</String>
+  <String key="Group.PoleLook">Couleurs et finition</String>
+  <String key="Group.Ropes">Cordes</String>
+  <String key="Group.Block">Bloc de béton</String>
 
   <String key="NewPole.Label">Mât</String>
   <String key="SelPole.Label">Mât</String>
@@ -371,10 +374,12 @@
   <String key="NewSnapping.Label">Aimantation</String>
   <String key="NewSnapWalls.Label">Coller aux murs</String>
   <String key="NewSnapEdges.Label">Coller aux bords</String>
-  <String key="NewBackPlate.Label">Plaque arrière</String>
+  <String key="NewBackPlate.Label">Écarter des murs</String>
+  <String key="NewBackPlate.Tooltip">Ajoute un mur invisible derrière le drapeau pour qu’il ne traverse pas un bâtiment</String>
 
   <String key="NewRotation.Label">Rotation</String>
-  <String key="SelBackPlate.Label">Plaque arrière</String>
+  <String key="SelBackPlate.Label">Écarter des murs</String>
+  <String key="SelBackPlate.Tooltip">Ajoute un mur invisible derrière le drapeau pour qu’il ne traverse pas un bâtiment</String>
 
   <!-- A standing pole's height, its foot to the flag's top (the flag stands where it is put; Page Up/Down raise it). -->
   <String key="NewHeight.Label">Hauteur du mât</String>
@@ -483,7 +488,7 @@
 
   <String key="Group.Flags">Drapeaux</String>
   <String key="FreezeWhenPaused.Label">Figer les drapeaux en pause</String>
-  <String key="FreezeDesigning.Label">Figer les drapeaux en création</String>
+  <String key="FreezeDesigning.Label">Figer les drapeaux en création ou en édition</String>
   <String key="RainWetness.Label">Mouillés sous la pluie</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->
@@ -516,6 +521,7 @@
   <String key="CrowdLoopsTold.Label">Prévenu de pourquoi les foules de nouveaux drapeaux sont placées en boucle</String>
   <String key="VariedWind.Label">Rafales et tourbillons de plusieurs tailles</String>
   <String key="PanelFolded.Label">Groupes repliés du panneau</String>
+  <String key="PoleFolded.Label">Sections repliées de la fenêtre Mât</String>
 
   <String key="Group.Diagnostics">Diagnostic</String>
   <String key="DetailedLogging.Label">Journal détaillé</String>

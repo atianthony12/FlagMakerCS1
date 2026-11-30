@@ -89,7 +89,6 @@
   <!-- ==================== El panel del juego (F6) ==================== -->
 
   <String key="Tab.Existing">Banderas</String>
-  <String key="Tab.Presets">Preajustes</String>
   <String key="Tab.Settings">Ajustes</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">Nueva bandera</String>
@@ -246,22 +245,22 @@
   <String key="Preset.Default">Con asta</String>
   <String key="Preset.Wall">Colgada en la pared</String>
   <String key="Preset.Banner">Banderola</String>
-  <String key="Preset.Custom">Personalizado</String>
-  <String key="Presets.EditTip">Guarda tus propios preajustes</String>
-  <String key="Presets.BuiltIn">incluido</String>
-  <String key="Presets.BuiltInTip">Viene con el mod. Bloqueado.</String>
-  <String key="Presets.Now">Nueva bandera ahora: {0}</String>
-  <String key="Presets.Locked">Los preajustes incluidos no se pueden cambiar.</String>
-  <String key="Presets.Name">Nombre</String>
-  <String key="Presets.NameTip">Nombre con el que guardar.</String>
-  <String key="Presets.Save">Guardar</String>
-  <String key="Presets.SaveTip">Guarda mástil, izado y tamaño.</String>
-  <String key="Presets.Rename">Renombrar</String>
-  <String key="Presets.RenameTip">Renombra el elegido.</String>
-  <String key="Presets.Delete">Borrar</String>
-  <String key="Presets.DeleteTip">Borra el nombrado.</String>
-  <String key="Presets.OpenTip">Abre la ventana Nueva bandera.</String>
-  <String key="Presets.ReplaceConfirm">¿Reemplazar el preajuste "{0}" con los ajustes de Nueva bandera?</String>
+  <String key="SelPreset.Label">Preajuste</String>
+  <String key="Preset.NotSaved">{0} (sin guardar)</String>
+  <String key="Preset.Unsaved">(preajuste sin guardar)</String>
+  <String key="Preset.SaveTo">Guardar cambios en este preajuste</String>
+  <String key="Preset.SaveNew">Guardar como nuevo preajuste</String>
+  <String key="Preset.Delete">Borrar este preajuste</String>
+  <String key="Preset.CantSave">Los preajustes incluidos no se pueden guardar</String>
+  <String key="Preset.CantDelete">Los preajustes incluidos no se pueden borrar</String>
+  <String key="Preset.UseSaveAs">Usa Guardar como para un preajuste nuevo</String>
+  <String key="Preset.ResetTip">Deshacer los cambios de este preajuste</String>
+  <String key="Preset.Naming">Escribe un nombre y pulsa Intro</String>
+  <String key="Preset.NameTaken">Ese nombre ya existe.</String>
+  <String key="Preset.NameBuiltIn">Ese nombre es de un preajuste incluido.</String>
+  <String key="Preset.Confirm.Discard">Tus cambios en "{0}" no están guardados.\n\n¿Elegir "{1}" de todos modos? Se perderán. Para conservarlos, pulsa No y luego Guardar o Guardar como.</String>
+  <String key="Preset.Confirm.Replace">Esta configuración no está guardada como preajuste.\n\n¿Elegir "{0}" de todos modos? Se reemplazará. Para conservarla, pulsa No y luego Guardar como.</String>
+  <String key="Preset.Confirm.Revert">¿Deshacer tus cambios en "{0}"?\n\nNo están guardados y se perderán.</String>
   <String key="Presets.DeleteConfirm">¿Borrar el preajuste "{0}"? Las banderas colocadas con él quedan como están.</String>
   <String key="Presets.SaveFailed">No se pudieron escribir los preajustes. No cambió nada.</String>
 
@@ -276,8 +275,12 @@
   <!-- A pole that stands: its style, its height (metres), its ropes. -->
   <String key="PoleButton.Tall">Asta: {0}, {1} m, cuerdas: {2}</String>
   <String key="PoleButton.Tilted">, inclinada {0}° / {1}°</String>
-  <String key="Tab.PoleNew">Asta de la nueva bandera</String>
-  <String key="Tab.PoleExisting">Asta de la bandera seleccionada</String>
+  <String key="Tab.PoleNew">Asta</String>
+  <String key="Tab.PoleExisting">Asta</String>
+  <String key="Group.Pole">Asta</String>
+  <String key="Group.PoleLook">Colores y acabado</String>
+  <String key="Group.Ropes">Cuerdas</String>
+  <String key="Group.Block">Bloque de hormigón</String>
 
   <String key="NewPole.Label">Asta</String>
   <String key="SelPole.Label">Asta</String>
@@ -368,10 +371,12 @@
   <String key="NewSnapping.Label">Ajuste</String>
   <String key="NewSnapWalls.Label">Ajustar a paredes</String>
   <String key="NewSnapEdges.Label">Ajustar a bordes</String>
-  <String key="NewBackPlate.Label">Placa trasera</String>
+  <String key="NewBackPlate.Label">Separar de la pared</String>
+  <String key="NewBackPlate.Tooltip">Añade una pared invisible tras la bandera para que no atraviese un edificio</String>
 
   <String key="NewRotation.Label">Giro</String>
-  <String key="SelBackPlate.Label">Placa trasera</String>
+  <String key="SelBackPlate.Label">Separar de la pared</String>
+  <String key="SelBackPlate.Tooltip">Añade una pared invisible tras la bandera para que no atraviese un edificio</String>
 
   <!-- A standing pole's height, its foot to the flag's top (the flag stands where it is put; Page Up/Down raise it). -->
   <String key="NewHeight.Label">Altura del asta</String>
@@ -480,7 +485,7 @@
 
   <String key="Group.Flags">Banderas</String>
   <String key="FreezeWhenPaused.Label">Congelar banderas en pausa</String>
-  <String key="FreezeDesigning.Label">Congelar banderas al diseñar</String>
+  <String key="FreezeDesigning.Label">Congelar banderas al crear o editar</String>
   <String key="RainWetness.Label">Mojadas con lluvia</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->
@@ -513,6 +518,7 @@
   <String key="CrowdLoopsTold.Label">Avisado de por qué los grupos de banderas nuevas se colocan en bucle</String>
   <String key="VariedWind.Label">Ráfagas y remolinos de varios tamaños</String>
   <String key="PanelFolded.Label">Grupos plegados del panel</String>
+  <String key="PoleFolded.Label">Secciones plegadas de la ventana Asta</String>
 
   <String key="Group.Diagnostics">Diagnóstico</String>
   <String key="DetailedLogging.Label">Registro detallado</String>

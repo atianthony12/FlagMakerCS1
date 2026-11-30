@@ -49,14 +49,14 @@ namespace RealFlag.UI
         /// <summary>The flag list, if one of the rows was it.</summary>
         public FlagListView List { get; private set; }
 
-        /// <summary>The Presets tab's view, if one of the rows was it.</summary>
-        public PresetsView Presets { get; private set; }
-
-        /// <summary>A Choice row's side button (Row.SideIcon): its width, and its gap from the control.</summary>
-        private const float SideButton = 30f, SideGap = 6f;
-
         /// <summary>A dropdown's popup shows this many entries at most, the rest scrolled to.</summary>
         private const int DropRows = 10;
+
+        /// <summary>The lock between the Width and Height sliders (Row.Locked): the room it takes before them, its size.</summary>
+        private const float LockRoom = 30f, LockSize = 22f, LockIcon = 14f, LockTick = 7f;
+
+        /// <summary>An IconButtons row's buttons: their height, the gap between them, the icon's size.</summary>
+        private const float IconButtonHeight = 28f, IconButtonGap = 6f, IconButtonIcon = 16f;
 
         /// <summary>
         /// A run of rows with the same <see cref="Row.ShownWhile"/> drawn in a panel of its own, so
@@ -96,28 +96,46 @@ namespace RealFlag.UI
 
         /// <summary>
         /// The pages whose group headings fold (the author, 2026-11-11: "let's make this
-        /// collapsible, like the menu in RealGlass"): the New flag window, the Flags tab and the
-        /// Settings tab. The popups' and the Pattern window's headings stay plain.
+        /// collapsible, like the menu in RealGlass"): the New flag window, the Flags tab, the
+        /// Settings tab, and since 2026-11-30 the Flagpole popup's sections. The Pattern window's
+        /// headings stay plain.
         /// </summary>
         private static bool Folds(PanelPage which)
         {
-            return which == PanelPage.New || which == PanelPage.Existing || which == PanelPage.Settings;
+            return which == PanelPage.New || which == PanelPage.Existing || which == PanelPage.Settings ||
+                   which == PanelPage.PoleNew || which == PanelPage.PoleExisting;
         }
 
-        /// <summary>Folded now (Settings.PanelFolded; a group not in Settings.FoldGroups never is).</summary>
+        /// <summary>
+        /// A fold id's setting and bit: the Flagpole popup's sections in Settings.PoleFolded
+        /// (Settings.PoleFoldGroups), every other group in Settings.PanelFolded (Settings.FoldGroups).
+        /// </summary>
+        private static IntSetting FoldSetting(string group, out int bit)
+        {
+            bit = group != null ? System.Array.IndexOf(Settings.PoleFoldGroups, group) : -1;
+            if (bit >= 0)
+                return Settings.PoleFolded;
+
+            bit = group != null ? System.Array.IndexOf(Settings.FoldGroups, group) : -1;
+            return Settings.PanelFolded;
+        }
+
+        /// <summary>Folded now (a group in neither list never is).</summary>
         public static bool IsFolded(string group)
         {
-            int bit = group != null ? System.Array.IndexOf(Settings.FoldGroups, group) : -1;
-            return bit >= 0 && Settings.PanelFolded != null && (Settings.PanelFolded.value & (1 << bit)) != 0;
+            int bit;
+            IntSetting folded = FoldSetting(group, out bit);
+            return bit >= 0 && folded != null && (folded.value & (1 << bit)) != 0;
         }
 
         private static void SetFolded(string group, bool folded)
         {
-            int bit = System.Array.IndexOf(Settings.FoldGroups, group);
-            if (bit < 0 || Settings.PanelFolded == null || IsFolded(group) == folded)
+            int bit;
+            IntSetting setting = FoldSetting(group, out bit);
+            if (bit < 0 || setting == null || IsFolded(group) == folded)
                 return;
 
-            Settings.PanelFolded.value = folded ? Settings.PanelFolded.value | (1 << bit) : Settings.PanelFolded.value & ~(1 << bit);
+            setting.value = folded ? setting.value | (1 << bit) : setting.value & ~(1 << bit);
             Log.Msg("ui: group '" + group + "' " + (folded ? "folded" : "opened"));
         }
 
@@ -198,6 +216,19 @@ namespace RealFlag.UI
             /// <summary>A cut row (Row.CutIcons): the little cut flag on each button.</summary>
             public readonly List<CutIcon> CutIcons = new List<CutIcon>();
             public readonly List<int> Lit = new List<int>();
+
+            /// <summary>A Preset row (Row.Preset).</summary>
+            public PresetBar Bar;
+
+            /// <summary>A slider's lock (Row.Lock): its button, its icon, and whether it shows locked (-1: not yet shown).</summary>
+            public UIButton Lock;
+            public UISprite LockIcon;
+            public readonly List<UIComponent> LockLines = new List<UIComponent>();
+            public int LockShown = -1;
+
+            /// <summary>An IconButtons row's buttons, each greyed on its own (Row.Buttons).</summary>
+            public readonly List<UIButton> Small = new List<UIButton>();
+            public readonly List<bool> SmallOn = new List<bool>();
 
             public readonly List<UIComponent> Parts = new List<UIComponent>();
             public readonly List<UIComponent> SecondParts = new List<UIComponent>();
@@ -316,7 +347,9 @@ namespace RealFlag.UI
                 {
                     // Its strip (Builder.FoldHeight), with room above and below it between groups.
                     startBlock(row.ShownWhile, null);
-                    string group = row.Group;
+                    // What folds it: its own id where its title is another group's too (the Flagpole
+                    // popup's Wear and tear, "PoleWear"), else its group.
+                    string group = row.FoldId ?? row.Group;
                     HeadingRow heading = _ui.AddFoldingHeading(page, row.GroupTitle, y + FoldMarginTop + Builder.FoldAbove, !IsFolded(group), open =>
                     {
                         // The owner's relayout runs Layout (which says whether anything moved).
@@ -402,8 +435,8 @@ namespace RealFlag.UI
                     case RowKind.FlagList:
                         y += FlagListView.RowHeight * FlagListView.VisibleRows + 12f;
                         break;
-                    case RowKind.PresetList:
-                        y += (Presets != null ? Presets.height : 0f) + 8f;
+                    case RowKind.IconButtons:
+                        y += IconButtonHeight + 10f;
                         break;
                     case RowKind.Shape:
                     case RowKind.Segmented:
@@ -597,6 +630,22 @@ namespace RealFlag.UI
                     if (control.Options.Count > 0)
                         RefreshOptions(control);
 
+                    if (control.Bar != null)
+                        control.Bar.Refresh();
+
+                    if (control.Lock != null && row.Lock != null)
+                    {
+                        int locked = row.Lock.value ? 1 : 0;
+                        if (control.LockShown != locked)
+                        {
+                            control.LockShown = locked;
+                            control.LockIcon.spriteName = locked == 1 ? "icon-lock" : "icon-lock-open";
+                            control.LockIcon.opacity = locked == 1 ? 1f : 0.55f;
+                            foreach (UIComponent line in control.LockLines)
+                                line.opacity = locked == 1 ? 0.4f : 0.12f;
+                        }
+                    }
+
                     if (control.Reset != null)
                         Builder.SetResetEnabled(control.Reset, ResetWanted(row));
                 }
@@ -632,7 +681,8 @@ namespace RealFlag.UI
         /// </summary>
         private void AddReset(UIPanel page, Row row, float y, Control control)
         {
-            if (!row.CanReset || row.FullWidth || row.Kind == RowKind.Button || row.Kind == RowKind.Status || row.Kind == RowKind.FlagList)
+            if (!row.CanReset || row.FullWidth || row.Kind == RowKind.Button || row.Kind == RowKind.Status || row.Kind == RowKind.FlagList ||
+                row.Kind == RowKind.IconButtons)
                 return;
 
             control.Reset = _ui.AddReset(page, y, row.ResetHint);
@@ -715,6 +765,18 @@ namespace RealFlag.UI
         {
             foreach (Control control in _controls)
             {
+                // An IconButtons row: each button on its own.
+                RowButton[] buttons = control.Source.Buttons;
+                for (int i = 0; i < control.Small.Count && buttons != null && i < buttons.Length; i++)
+                {
+                    bool on = buttons[i].Enabled == null || buttons[i].Enabled();
+                    if (on == control.SmallOn[i])
+                        continue;
+                    control.SmallOn[i] = on;
+                    control.Small[i].isEnabled = on;
+                    control.Small[i].opacity = on ? 1f : 0.45f;
+                }
+
                 bool wanted = control.Source.IsEnabled;
                 if (wanted != control.Enabled)
                 {
@@ -782,11 +844,57 @@ namespace RealFlag.UI
                     List.Build(page.width, _ui);
                     break;
 
-                case RowKind.PresetList:
-                    Presets = page.AddUIComponent<PresetsView>();
-                    Presets.relativePosition = new Vector3(0f, y + 4f);
-                    Presets.Build(page.width, _ui);
+                case RowKind.PresetBar:
+                {
+                    // "Preset  [ With pole        v ] [save] [save+] [trash]": the row's own control,
+                    // up to the reset icon's column (PresetBar).
+                    PresetBar bar = page.AddUIComponent<PresetBar>();
+                    bar.relativePosition = new Vector3(0f, y);
+                    bar.Build(_ui, row.Preset, row.Label, Right(page), _ui.RowHeight);
+                    control.Bar = bar;
+                    control.Parts.Add(bar);
                     break;
+                }
+
+                case RowKind.IconButtons:
+                {
+                    // "[◎ Go to] [⧉ Copy] [🗑 Delete]": as wide as the page, an icon and a word each.
+                    int count = row.Buttons != null ? row.Buttons.Length : 0;
+                    float width = count > 0 ? Mathf.Floor((page.width - IconButtonGap * (count - 1)) / count) : 0f;
+                    for (int i = 0; i < count; i++)
+                    {
+                        RowButton spec = row.Buttons[i];
+                        UIButton button = _ui.AddButton(page, Localization.Get(spec.Id + ".Label"), new Vector2(width, IconButtonHeight),
+                                                        new Vector3(i * (width + IconButtonGap), y + 4f));
+                        button.textScale = 0.8f;
+                        button.canFocus = false;
+                        string tip = Localization.HasEnglish(spec.Id + ".Tooltip") ? Localization.Get(spec.Id + ".Tooltip") : null;
+                        button.tooltip = tip;
+                        if (FlagWidgets.HasIcon(spec.Icon))
+                        {
+                            // The icon and the word together in the button's middle.
+                            float words = _ui.Measure(button.text, button.textScale);
+                            float left = Mathf.Max(6f, Mathf.Round(0.5f * (width - IconButtonIcon - 6f - words)));
+                            button.textHorizontalAlignment = UIHorizontalAlignment.Left;
+                            button.textPadding = new RectOffset((int)(left + IconButtonIcon + 6f), 4, 7, 0);
+                            FlagWidgets.AddIcon(button, spec.Icon, new Vector3(left, Mathf.Round(0.5f * (IconButtonHeight - IconButtonIcon))), IconButtonIcon);
+                        }
+
+                        RowButton captured = spec;
+                        button.eventClick += (component, e) =>
+                        {
+                            if (captured.OnClick == null || (captured.Enabled != null && !captured.Enabled()))
+                                return;
+
+                            captured.OnClick();
+                            SettingsCatalog.RefreshAllUIs();
+                        };
+                        control.Small.Add(button);
+                        control.SmallOn.Add(true);
+                    }
+
+                    break;
+                }
 
                 case RowKind.Button:
                 {
@@ -1053,57 +1161,24 @@ namespace RealFlag.UI
                     // it follows the language). Either way the row hands back an index, and what is
                     // stored is that choice's VALUE (choice rows are stored by value).
                     Row captured = row;
-
-                    // A side button (Row.SideIcon): the control ends that much sooner -- the
-                    // library's right edge is the page's less its reset column, widened for the
-                    // call as the wide sliders' names column is.
-                    bool side = row.SideIcon != null && row.OnSide != null;
-                    float resetColumn = _ui.ResetColumn;
-                    if (side)
-                        _ui.ResetColumn = resetColumn + SideButton + SideGap;
-                    ChoiceRow choice;
-                    try
+                    ChoiceRow choice = _ui.AddChoice(page, y, row.Label, row.Choices, row.ChoiceIndex, index =>
                     {
-                        choice = _ui.AddChoice(page, y, row.Label, row.Choices, row.ChoiceIndex, index =>
-                        {
-                            if (_refreshing || captured.Int == null || captured.ChoiceValues == null)
-                                return;
+                        if (_refreshing || captured.Int == null || captured.ChoiceValues == null)
+                            return;
 
-                            index = Mathf.Clamp(index, 0, captured.ChoiceValues.Length - 1);
-                            if (captured.Int.value == captured.ChoiceValues[index])
-                                return;
+                        index = Mathf.Clamp(index, 0, captured.ChoiceValues.Length - 1);
+                        if (captured.Int.value == captured.ChoiceValues[index])
+                            return;
 
-                            captured.Int.value = captured.ChoiceValues[index];
-                            Changed(captured);
-                        }, row.Dropdown);
-                    }
-                    finally
-                    {
-                        _ui.ResetColumn = resetColumn;
-                    }
+                        captured.Int.value = captured.ChoiceValues[index];
+                        Changed(captured);
+                    }, row.Dropdown);
 
                     Tip(choice, row.Tooltip);
 
-                    // A long list (the player's presets) scrolls in a popup no taller than this.
+                    // A long list scrolls in a popup no taller than this.
                     if (choice.Drop != null && row.ChoiceValues != null && row.ChoiceValues.Length > DropRows)
                         choice.Drop.listHeight = DropRows * choice.Drop.itemHeight + 10;
-
-                    if (side)
-                    {
-                        UIButton button = _ui.AddButton(page, string.Empty, new Vector2(SideButton, 26f),
-                                                        new Vector3(Right(page) - SideButton, y + 4f));
-                        button.tooltip = row.SideTip != null ? Localization.Get(row.SideTip) : null;
-                        if (FlagWidgets.HasIcon(row.SideIcon))
-                            FlagWidgets.AddIcon(button, row.SideIcon, new Vector3(Mathf.Round(0.5f * (SideButton - 18f)), 4f), 18f);
-                        else
-                            button.text = "...";
-                        button.eventClick += (component, e) =>
-                        {
-                            if (captured.IsEnabled)
-                                captured.OnSide();
-                        };
-                        control.Parts.Add(button);
-                    }
 
                     // A segment with a tooltip of its own (ChoiceKeys[i] + ".Tooltip" in en.xml, as
                     // the Segmented rows read them) says it instead of the row's.
@@ -1124,6 +1199,12 @@ namespace RealFlag.UI
                     float names = _ui.LabelWidth;
                     if (row.WideSlider)
                         _ui.LabelWidth = _wideColumn;
+
+                    // The Width and Height sliders start a lock's room later: the names' column is
+                    // that much wider for the call (its name stays where it was).
+                    float lockX = _ui.LabelWidth + _ui.Theme.Gap;
+                    if (row.Locked)
+                        _ui.LabelWidth += LockRoom;
                     SliderRow slider;
                     try
                     {
@@ -1146,11 +1227,98 @@ namespace RealFlag.UI
                     Tip(slider, row.Tooltip);
                     control.Slider = slider;
                     control.Parts.AddRange(slider.Parts);
+
+                    // Its name no wider than before: over the lock's room it would take the lock's
+                    // clicks (the Height row's name is drawn after the lock, which reaches into it).
+                    if (row.Locked && slider.Name != null)
+                        slider.Name.width = Mathf.Max(10f, lockX - _ui.Theme.Gap);
+
+                    if (row.Lock != null)
+                        AddLock(page, row, y, lockX, control);
                     break;
                 }
             }
 
             return control;
+        }
+
+        /// <summary>
+        /// The lock between the Width and Height sliders (Row.Lock, 2026-11-30; the author: "a
+        /// Lock/Unlock icon next to the width/height sliders like how Figma does it"): an icon in the
+        /// room left before the sliders (Row.Locked), on the line between this row and the next, a
+        /// thin bracket from it to each slider -- the icon alone, no button box, the hover square the
+        /// rows' reset icons have (the author, 2026-11-30, of the first build's lit box: "looks a bit
+        /// awkward"). Closed and bright while the sides go together, open and dim otherwise. A click
+        /// flips the setting, saved at once as a switch is.
+        /// </summary>
+        private void AddLock(UIPanel page, Row row, float y, float x, Control control)
+        {
+            float rowHeight = _ui.RowHeight;
+            float middle = x + Mathf.Round(0.5f * LockSize);
+            float top = y + rowHeight - Mathf.Round(0.5f * LockSize);
+
+            // The bracket: down from the Width row's middle to the icon, on from it to the Height
+            // row's middle, a short tick toward each slider; a gap of 3 px round the icon.
+            float upper = y + Mathf.Round(0.5f * rowHeight), lower = y + Mathf.Round(1.5f * rowHeight);
+            AddLockLine(page, control, new Vector3(middle - 1f, upper), new Vector2(2f, top - 3f - upper));
+            AddLockLine(page, control, new Vector3(middle - 1f, top + LockSize + 3f), new Vector2(2f, lower - (top + LockSize + 3f) + 2f));
+            AddLockLine(page, control, new Vector3(middle - 1f, upper), new Vector2(LockTick, 2f));
+            AddLockLine(page, control, new Vector3(middle - 1f, lower), new Vector2(LockTick, 2f));
+
+            // The rows' reset icon's button (the library's: no box, a soft square on hover), its glyph the lock.
+            UIButton button = _ui.AddReset(page, y, row.LockTip != null ? Localization.Get(row.LockTip) : null);
+            UISprite icon = button != null && button.components.Count > 0 ? button.components[0] as UISprite : null;
+            if (button != null && icon != null && FlagWidgets.HasIcon("icon-lock"))
+            {
+                button.size = new Vector2(LockSize, LockSize);
+                button.relativePosition = new Vector3(x, top);
+                icon.atlas = ModsLibCS1.UI.Atlas.Ours;
+                icon.size = new Vector2(LockIcon, LockIcon);
+                icon.relativePosition = new Vector3(Mathf.Round(0.5f * (LockSize - LockIcon)), Mathf.Round(0.5f * (LockSize - LockIcon)));
+                control.LockIcon = icon;
+            }
+            else
+            {
+                if (button != null)
+                    Object.Destroy(button.gameObject);
+                button = _ui.AddButton(page, string.Empty, new Vector2(LockSize, LockSize), new Vector3(x, top));
+                button.tooltip = row.LockTip != null ? Localization.Get(row.LockTip) : null;
+                control.LockIcon = FlagWidgets.AddIcon(button, "icon-lock", new Vector3(Mathf.Round(0.5f * (LockSize - LockIcon)), Mathf.Round(0.5f * (LockSize - LockIcon))), LockIcon);
+            }
+
+            button.canFocus = false;
+
+            Row captured = row;
+            button.eventClick += (component, e) =>
+            {
+                if (!captured.IsEnabled || captured.Lock == null)
+                    return;
+
+                captured.Lock.value = !captured.Lock.value;
+                SettingsXml.SaveNow();
+                Log.Msg("setting: width and height together = " + (captured.Lock.value ? "ON" : "off") + " (the lock)");
+                SettingsCatalog.RefreshAllUIs();
+            };
+
+            control.Lock = button;
+            control.Parts.Add(button);
+        }
+
+        /// <summary>A piece of the lock's bracket: a thin white bar (the library's pill), not in the pointer's way. None without the library's sheet.</summary>
+        private static void AddLockLine(UIPanel page, Control control, Vector3 at, Vector2 size)
+        {
+            UITextureAtlas ours = ModsLibCS1.UI.Atlas.Ours;
+            if (ours == null || ours[Builder.ScrollSprite] == null || size.x < 1f || size.y < 1f)
+                return;
+
+            UISlicedSprite line = page.AddUIComponent<UISlicedSprite>();
+            line.atlas = ours;
+            line.spriteName = Builder.ScrollSprite;
+            line.color = new Color32(255, 255, 255, 255);
+            line.size = size;
+            line.relativePosition = at;
+            line.isInteractive = false;
+            control.LockLines.Add(line);
         }
 
         /// <summary>A button that shows a name (a country's, a picture's) from its left, in the row's text size.</summary>

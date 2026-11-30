@@ -411,7 +411,7 @@ Check "player's presets: a field this copy does not know kept, to write back" ("
 Check "player's presets: and written back as it was" ($fileType.GetMethod("Write").Invoke($null, @(, $back.List)) -ceq $text) "True"
 
 $storeType.GetMethod("SetForTest").Invoke($null, @(, $back.List))
-Check "player's presets: the dropdown lists them between Banner and Custom" (($presetType.GetMethod("ChoiceValues").Invoke($null, $null)) -join ",") "0,1,2,100,101,3"
+Check "player's presets: the dropdown lists them after Banner (no Custom entry since 2026-11-30)" (($presetType.GetMethod("ChoiceValues").Invoke($null, $null)) -join ",") "0,1,2,100,101"
 Check "player's presets: values read back exactly are the player's preset" ($presetType.GetMethod("Of").Invoke($null, @($back.List[0].Values))) 100
 Check "player's presets: one alike a built-in shows as the built-in" ($presetType.GetMethod("Of").Invoke($null, @($back.List[1].Values))) 2
 Check "player's presets: named by the player's name" ($presetType.GetMethod("Name").Invoke($null, @(100))) 'Mine & "yours" <1>'
@@ -424,7 +424,58 @@ Check "player's presets: the pole made taller: Custom" (PresetNow) 3
 $write.Invoke($null, @($presets.GetValue(0)))
 Check "player's presets: With pole written is With pole again" (PresetNow) 0
 
-$bad = "<Presets>`n" +
+# ---- what the Preset row shows (PlacementPreset.Shown, 2026-11-30) -------------------------------
+# The author's design on the replica: the preset the settings make, the one picked last first; a
+# player's preset changed shows "X (not saved)" (state 1), a built-in changed or none "(unsaved
+# preset)" (state 2, value Custom). "state:value". No language file read (PresetShown.Name is lazy).
+$targetType = $asm.GetType("RealFlag.UI.PresetTarget", $true)
+$newTarget = $targetType.GetField("New").GetValue($null)
+$shownMethod = $presetType.GetMethod("Shown")
+function Shown() { $s = $shownMethod.Invoke($null, @($newTarget)); return "" + [int]$s.State + ":" + $s.Value }
+$newTarget.Forget()
+Check "shown: With pole written, nothing remembered: With pole" (Shown) "0:0"
+(Setting "NewTilt").value = [single]12
+Check "shown: With pole tilted: an unsaved new preset, never 'With pole (not saved)'" (Shown) "2:3"
+Check "shown: and With pole stays remembered: the row's reset goes back to it (PresetBar.Revert)" ($newTarget.Pick()) 0
+$presetType.GetMethod("Sync").Invoke($null, $null)
+Check "shown: and NewPreset says none (Custom)" $newPreset.value 3
+$newTarget.Remember(100)
+$write.Invoke($null, @($back.List[0].Values))
+Check "shown: the player's preset written: it" (Shown) "0:100"
+(Setting "NewPoleColour").value = 0x654321
+Check "shown: its pole recoloured: it, not saved" (Shown) "1:100"
+$write.Invoke($null, @($back.List[0].Values))
+Check "shown: written again (picked again): it, saved" (Shown) "0:100"
+$newTarget.Remember(101)
+$write.Invoke($null, @($presets.GetValue(2)))
+Check "shown: a copy of Banner picked last: the copy, not Banner" (Shown) "0:101"
+$newTarget.Forget()
+Check "shown: nothing remembered: Banner (the built-in first)" (Shown) "0:2"
+$newTarget.Remember(101)
+(Setting "NewRopes").value = 2
+Check "shown: the copy changed: the copy, not saved" (Shown) "1:101"
+
+# The height is compared only for a pole that stands (a selected flag's Pole height is New flag's
+# otherwise, FlagEditor.Fill): a crossbar (tilted past 60 degrees) of any height is its preset.
+$cross = $presets.GetValue(1)
+$valuesType.GetField("Tilt").SetValue($cross, [single]70)
+$lean = $presets.GetValue(1)
+$valuesType.GetField("Tilt").SetValue($lean, [single]30)
+$two = [Activator]::CreateInstance($listType)
+$two.Add((NewSaved "Crossbar" $cross))
+$two.Add((NewSaved "Leaning" $lean))
+$storeType.GetMethod("SetForTest").Invoke($null, @(, $two))
+Check "height: a 70-degree pole is a crossbar, a 30-degree one stands" ("" + $presetType.GetMethod("PoleStands").Invoke($null, @($cross)) + "," + $presetType.GetMethod("PoleStands").Invoke($null, @($lean))) "False,True"
+$write.Invoke($null, @($cross))
+(Setting "NewHeight").value = [single]9
+Check "height: the crossbar at another height is still its preset" (PresetNow) 100
+$write.Invoke($null, @($lean))
+(Setting "NewHeight").value = [single]9
+Check "height: the standing pole at another height is none" (PresetNow) 3
+$newTarget.Forget()
+$write.Invoke($null, @($presets.GetValue(0)))
+
+$bad ="<Presets>`n" +
        "  <Preset name=`"Kept`" tilt=`"12.5`" />`n" +
        "  <Preset tilt=`"1`" />`n" +
        "  <Preset name=`"   `" />`n" +
@@ -443,7 +494,7 @@ Check "player's presets: a field missing takes With pole's" ($presetType.GetMeth
 Check "player's presets: a file of something else is not read at all" ($null -eq (ReadPresets "<Patterns />" $null).List) "True"
 Check "player's presets: nor one that is not XML" ($null -eq (ReadPresets "not xml" $null).List) "True"
 $storeType.GetMethod("SetForTest").Invoke($null, @($null))
-Check "player's presets: none: the dropdown is the four again" (($presetType.GetMethod("ChoiceValues").Invoke($null, $null)) -join ",") "0,1,2,3"
+Check "player's presets: none: the dropdown is the three again" (($presetType.GetMethod("ChoiceValues").Invoke($null, $null)) -join ",") "0,1,2"
 
 Write-Host ""
 if ($failed -eq 0) { Write-Host "all passed" } else { Write-Host "$failed FAILED"; exit 1 }

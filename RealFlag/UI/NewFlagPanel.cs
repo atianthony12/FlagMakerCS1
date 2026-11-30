@@ -38,9 +38,6 @@ namespace RealFlag.UI
         private bool _built;
         private float _nextRefreshTime;
 
-        /// <summary>SavedPresets.Version when the rows were built: the Preset dropdown's entries are that list's.</summary>
-        private int _presetsVersion;
-
         public static bool IsOpen
         {
             get { return _instance != null && _instance.isVisible; }
@@ -78,16 +75,9 @@ namespace RealFlag.UI
             if (FlagRenderer.Instance == null || FlagPrefab.Info == null)
                 return;
 
-            // The Preset dropdown lists the player's presets as they were when the window was
-            // built (its entries, and Vanilla's slider over them, are fixed then): a list changed
-            // since (the Presets tab, a hand edit) builds it afresh. Only while it is closed: the
-            // Presets tab cannot show while it is open (the panel steps aside for it).
+            // The player's presets as the file has them now (a hand edit): the Preset row lists
+            // them again by itself (PresetBar), as its list opens too.
             SavedPresets.Refresh();
-            if (_instance != null && !_instance.isVisible && _instance._built && _instance._presetsVersion != SavedPresets.Version)
-            {
-                Log.Msg("flags: the New flag window built afresh for the presets now saved (" + SavedPresets.All.Count + " of the player's)");
-                DestroyPanel();
-            }
 
             if (_instance == null)
                 _instance = UIView.GetAView().AddUIComponent(typeof(NewFlagPanel)) as NewFlagPanel;
@@ -187,8 +177,6 @@ namespace RealFlag.UI
             _page = AddUIComponent<UIPanel>();
             _page.size = new Vector2(PanelWidth - 2f * Margin, 10f);
             _page.relativePosition = new Vector3(Margin, TitleBarHeight + 4f);
-            SettingsCatalog.RefreshPresetChoices();
-            _presetsVersion = SavedPresets.Version;
             _pageHeight = _rows.BuildRows(_page, PanelPage.New, 0f);
             _page.height = _pageHeight;
             height = TitleBarHeight + 4f + _pageHeight + Margin;

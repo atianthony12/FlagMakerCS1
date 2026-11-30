@@ -65,36 +65,36 @@ namespace RealFlag.UI
         public const int Default = 0;
         public const int Wall = 1;
         public const int Banner = 2;
+
+        /// <summary>
+        /// No preset: what <see cref="Of"/> answers for values no preset holds. No entry of the
+        /// dropdown since 2026-11-30 (the author: "There's no need for the user to be able to select
+        /// Custom"): the row shows "(unsaved preset)" or "X (not saved)" instead (<see cref="Shown"/>).
+        /// </summary>
         public const int Custom = 3;
 
         /// <summary>The player's presets' values: UserBase + their place in SavedPresets.All (never in a file: NewPreset is transient).</summary>
         public const int UserBase = 100;
 
-        /// <summary>
-        /// The built-in entries (2026-11-25; the author: "it's best if we do a dropdown instead" of
-        /// the icon buttons of 11-24): the three, and Custom, which it shows when the settings make
-        /// none (choosing it changes nothing: <see cref="Apply"/>). The dropdown's own list is
-        /// <see cref="ChoiceValues"/>: the player's between Banner and Custom.
-        /// </summary>
-        public static readonly int[] Values = { Default, Wall, Banner, Custom };
+        /// <summary>The built-in presets (2026-11-25; the author: "it's best if we do a dropdown instead" of the icon buttons of 11-24).</summary>
+        public static readonly int[] Values = { Default, Wall, Banner };
 
-        /// <summary>Their names: "With pole", "Hanging on wall", "Banner", "Custom".</summary>
-        public static readonly string[] NameKeys = { "Preset.Default", "Preset.Wall", "Preset.Banner", "Preset.Custom" };
+        /// <summary>Their names: "With pole", "Hanging on wall", "Banner".</summary>
+        public static readonly string[] NameKeys = { "Preset.Default", "Preset.Wall", "Preset.Banner" };
 
-        /// <summary>The dropdown's entries now: the three, the player's (SavedPresets), Custom.</summary>
+        /// <summary>The dropdown's entries now: the three, then the player's (SavedPresets).</summary>
         public static int[] ChoiceValues()
         {
             IList<SavedPreset> own = SavedPresets.All;
-            var values = new int[Presets.Length + own.Count + 1];
+            var values = new int[Presets.Length + own.Count];
             for (int i = 0; i < Presets.Length; i++)
                 values[i] = i;
             for (int i = 0; i < own.Count; i++)
                 values[Presets.Length + i] = UserBase + i;
-            values[values.Length - 1] = Custom;
             return values;
         }
 
-        /// <summary>The player's preset a value stands for, or null (a built-in one, Custom, or one no longer in the list).</summary>
+        /// <summary>The player's preset a value stands for, or null (a built-in one, none, or one no longer in the list).</summary>
         public static SavedPreset Own(int preset)
         {
             int at = preset - UserBase;
@@ -102,17 +102,37 @@ namespace RealFlag.UI
             return at >= 0 && at < own.Count ? own[at] : null;
         }
 
-        /// <summary>A preset's name in the game's language (the player's: as they named it).</summary>
+        /// <summary>A built-in preset's value (0 .. 2).</summary>
+        public static bool IsBuiltIn(int preset)
+        {
+            return preset >= Default && preset < Presets.Length;
+        }
+
+        /// <summary>A preset's name in the game's language (the player's: as they named it); none: "(unsaved preset)".</summary>
         public static string Name(int preset)
         {
-            if (preset >= Default && preset <= Custom)
+            if (IsBuiltIn(preset))
                 return Localization.Get(NameKeys[preset]);
 
             SavedPreset own = Own(preset);
-            return own != null ? own.Name : Localization.Get(NameKeys[Custom]);
+            return own != null ? own.Name : Localization.Get("Preset.Unsaved");
         }
 
-        /// <summary>A name the player may not give a preset of theirs: a built-in one's (or Custom's) in the game's language or English, whatever the case.</summary>
+        /// <summary>A preset's values, false for none (or one of the player's no longer in the list).</summary>
+        public static bool TryValues(int preset, out PlacementValues values)
+        {
+            if (IsBuiltIn(preset))
+            {
+                values = Presets[preset];
+                return true;
+            }
+
+            SavedPreset own = Own(preset);
+            values = own != null ? own.Values : default(PlacementValues);
+            return own != null;
+        }
+
+        /// <summary>A name the player may not give a preset of theirs: a built-in one's in the game's language or English, whatever the case.</summary>
         public static bool IsBuiltInName(string name)
         {
             if (string.IsNullOrEmpty(name))
@@ -238,10 +258,16 @@ namespace RealFlag.UI
         /// well over FlagMaker.xml's rounding (four decimals of what the row shows: 1e-6 of a
         /// percentage's value, 5e-5 m) -- percentages (5% steps) to 0.001, metres (0.05 m steps) to 0.005.
         /// </summary>
-        private static bool Same(PlacementValues a, PlacementValues b)
+        /// <remarks>
+        /// The height only for a pole that stands (FlagStand.PoleStands, from the values' own hoist,
+        /// tilt and lean, which must be alike first): its row is greyed otherwise, and a selected
+        /// flag's Pole height is then the New flag window's (FlagEditor.Fill) -- a flag placed with
+        /// Hanging on wall (a pole tilted out from its wall) would never show as that preset.
+        /// </remarks>
+        public static bool Same(PlacementValues a, PlacementValues b)
         {
             return a.HoistedFrom == b.HoistedFrom && Math.Abs(a.Tilt - b.Tilt) < 0.05f && Math.Abs(a.Lean - b.Lean) < 0.05f &&
-                   a.Pole == b.Pole && Math.Abs(a.Height - b.Height) < 0.01f && a.Ropes == b.Ropes && a.PoleBase == b.PoleBase &&
+                   a.Pole == b.Pole && (!PoleStands(a) || Math.Abs(a.Height - b.Height) < 0.01f) && a.Ropes == b.Ropes && a.PoleBase == b.PoleBase &&
                    Math.Abs(a.PolePosition - b.PolePosition) < 0.001f && (a.Held & FlagHold.All) == (b.Held & FlagHold.All) &&
                    Math.Abs(a.Length - b.Length) < 0.005f && a.Proportion == b.Proportion &&
                    a.PoleColour == b.PoleColour && a.TopColour == b.TopColour && a.RopeColour == b.RopeColour &&
@@ -254,71 +280,95 @@ namespace RealFlag.UI
                    Math.Abs(a.BlockWear - b.BlockWear) < 0.001f;
         }
 
+        /// <summary>A pole that stands on its foot (FlagStand.PoleStands), so its height is the player's to set: a pole chosen, hoisted from its side, upright by its tilt and lean. PURE.</summary>
+        public static bool PoleStands(PlacementValues v)
+        {
+            if (v.Pole == FlagPoleStyle.None || v.HoistedFrom == FlagHoist.Top)
+                return false;
+
+            float hx, hy, hz, fx, fy, fz;
+            FlagOrientation.Frame(0f, v.Tilt, v.Lean, v.HoistedFrom, out hx, out hy, out hz, out fx, out fy, out fz);
+            return FlagStand.Upright(hy);
+        }
+
         /// <summary>The new flag's values now.</summary>
         public static PlacementValues Now()
         {
-            return new PlacementValues
-            {
-                HoistedFrom = Settings.NewHoistedFrom.value,
-                Tilt = Settings.NewTilt.value,
-                Lean = Settings.NewLean.value,
-                Pole = Settings.NewPole.value,
-                Height = Settings.NewHeight.value,
-                Ropes = Settings.NewRopes.value,
-                PoleBase = Settings.NewPoleBase.value,
-                PolePosition = Settings.NewPolePosition.value,
-                Held = Settings.NewHeld.value,
-                Length = Settings.NewLength.value,
-                Proportion = Settings.NewProportion.value,
-                PoleColour = Settings.NewPoleColour.value,
-                TopColour = Settings.NewTopColour.value,
-                RopeColour = Settings.NewRopeColour.value,
-                PoleThickness = Settings.NewPoleThickness.value,
-                PoleProfile = Settings.NewPoleProfile.value,
-                PoleShine = Settings.NewPoleShine.value,
-                PoleWear = Settings.NewPoleWear.value,
-                PoleRust = Settings.NewPoleRust.value,
-                PoleDirt = Settings.NewPoleDirt.value,
-                RopeThickness = Settings.NewRopeThickness.value,
-                PoleFinish = Settings.NewPoleFinish.value,
-                BlockShape = Settings.NewBlockShape.value,
-                BlockWidth = Settings.NewBlockWidth.value,
-                BlockHeight = Settings.NewBlockHeight.value,
-                BlockColour = Settings.NewBlockColour.value,
-                BlockWear = Settings.NewBlockWear.value,
-            };
-        }
-
-        /// <summary>Settings.NewPreset follows the settings (a file loaded or edited, a row changed): cheap, every frame.</summary>
-        public static void Sync()
-        {
-            if (Settings.NewPreset != null && Settings.NewHoistedFrom != null)
-                Settings.NewPreset.value = Of(Now());
+            return PresetTarget.New.Now();
         }
 
         /// <summary>
-        /// A preset chosen: its settings written (<see cref="Write"/>), the log told. The size as
-        /// the Width and Height rows write it -- the length and proportion themselves (FlagSize),
-        /// whatever the window's picture or country: a picture is cropped to the new shape, never
-        /// stretched (FlagCrop), a country's flag stretched to it (CropMap.ForCountry), as when the
-        /// player sizes the flag by hand. Custom changes nothing. A preset of the player's the same
-        /// way, its values copied.
+        /// Settings.NewPreset follows what the New flag window's Preset row shows (<see cref="Shown"/>:
+        /// a preset's value, or <see cref="Custom"/> for none): a file loaded or edited, a row changed.
         /// </summary>
+        public static void Sync()
+        {
+            if (Settings.NewPreset != null && Settings.NewHoistedFrom != null)
+            {
+                PresetShown shown = Shown(PresetTarget.New);
+                Settings.NewPreset.value = shown.State == PresetState.Preset ? shown.Value : Custom;
+            }
+        }
+
+        /// <summary>
+        /// What a window's Preset row shows (the author, 2026-11-30, on the panel's replica, after
+        /// Real Glass's profile bar): the preset its values make -- the one picked last first, so a
+        /// copy saved with Save as shows as the copy, not as the first alike -- which becomes the one
+        /// remembered; changed from one of the PLAYER's, "X (not saved)" (Save writes it, picking it
+        /// again puts it back); changed from a built-in one, or from none, "(unsaved preset)": a new
+        /// preset of the player's to name ("built-in presets cannot be saved ... it should be treated
+        /// as a new preset entirely, based off of the built in one"). Cheap: no file read.
+        /// </summary>
+        public static PresetShown Shown(PresetTarget target)
+        {
+            PlacementValues now = target.Now();
+            int pick = target.Pick();
+
+            PlacementValues picked;
+            if (pick >= 0 && TryValues(pick, out picked) && Same(picked, now))
+                return new PresetShown { Value = pick, State = PresetState.Preset };
+
+            int of = Of(now);
+            if (of != Custom)
+            {
+                target.Remember(of);
+                return new PresetShown { Value = of, State = PresetState.Preset };
+            }
+
+            if (Own(pick) != null)
+                return new PresetShown { Value = pick, State = PresetState.NotSaved };
+
+            return new PresetShown { Value = Custom, State = PresetState.Unsaved };
+        }
+
+        /// <summary>
+        /// A preset chosen for a window: its values written (<see cref="Write"/>), remembered as the
+        /// row's pick, the log told, then the window's own follow-up (the selected flag redrawn: one
+        /// undo step). The size as the Width and Height rows write it -- the length and proportion
+        /// themselves (FlagSize), whatever the window's picture or country: a picture is cropped to
+        /// the new shape, never stretched (FlagCrop), a country's flag stretched to it
+        /// (CropMap.ForCountry), as when the player sizes the flag by hand. Never the design.
+        /// </summary>
+        public static void Apply(PresetTarget target, int preset)
+        {
+            PlacementValues p;
+            if (!target.Ready || !TryValues(preset, out p))
+                return;
+
+            target.Write(p);
+            target.Remember(preset);
+
+            Log.Msg("setting: " + target.Who + "'s preset = " + LogName(preset) + " (" + Describe(p) + ")" +
+                    (target.HasImage ? "; the picture cropped to the new shape" : ""));
+            if (target.AfterWrite != null)
+                target.AfterWrite();
+            Sync();
+        }
+
+        /// <summary>The New flag window's Apply.</summary>
         public static void Apply(int preset)
         {
-            if (Settings.NewHoistedFrom == null)
-                return;
-
-            SavedPreset own = Own(preset);
-            if (own == null && (preset < Default || preset >= Presets.Length))
-                return;
-
-            PlacementValues p = own != null ? own.Values : Presets[preset];
-            Write(p);
-
-            Log.Msg("setting: preset = " + LogName(preset) + " (" + Describe(p) + ")" +
-                    (Settings.NewImage.value != 0 ? "; the picture cropped to the new shape" : ""));
-            Sync();
+            Apply(PresetTarget.New, preset);
         }
 
         /// <summary>
@@ -328,36 +378,7 @@ namespace RealFlag.UI
         /// </summary>
         public static void Write(PlacementValues p)
         {
-            if (Settings.NewHoistedFrom == null)
-                return;
-
-            Settings.NewHoistedFrom.value = p.HoistedFrom;
-            Settings.NewTilt.value = p.Tilt;
-            Settings.NewLean.value = p.Lean;
-            Settings.NewPole.value = p.Pole;
-            Settings.NewHeight.value = p.Height;
-            Settings.NewRopes.value = p.Ropes;
-            Settings.NewPoleBase.value = p.PoleBase;
-            Settings.NewPolePosition.value = p.PolePosition;
-            Settings.NewHeld.value = p.Held;
-            Settings.NewLength.value = p.Length;
-            Settings.NewProportion.value = p.Proportion;
-            Settings.NewPoleColour.value = p.PoleColour;
-            Settings.NewTopColour.value = p.TopColour;
-            Settings.NewRopeColour.value = p.RopeColour;
-            Settings.NewPoleThickness.value = p.PoleThickness;
-            Settings.NewPoleProfile.value = p.PoleProfile;
-            Settings.NewPoleShine.value = p.PoleShine;
-            Settings.NewPoleWear.value = p.PoleWear;
-            Settings.NewPoleRust.value = p.PoleRust;
-            Settings.NewPoleDirt.value = p.PoleDirt;
-            Settings.NewRopeThickness.value = p.RopeThickness;
-            Settings.NewPoleFinish.value = p.PoleFinish;
-            Settings.NewBlockShape.value = p.BlockShape;
-            Settings.NewBlockWidth.value = p.BlockWidth;
-            Settings.NewBlockHeight.value = p.BlockHeight;
-            Settings.NewBlockColour.value = p.BlockColour;
-            Settings.NewBlockWear.value = p.BlockWear;
+            PresetTarget.New.Write(p);
         }
 
         public static string LogName(int preset)
@@ -367,11 +388,10 @@ namespace RealFlag.UI
                 case Default: return "With pole";
                 case Wall: return "Hanging on wall";
                 case Banner: return "Banner";
-                case Custom: return "Custom";
             }
 
             SavedPreset own = Own(preset);
-            return own != null ? "the player's '" + own.Name + "'" : "Custom";
+            return own != null ? "the player's '" + own.Name + "'" : "none";
         }
 
         /// <summary>For the log: "hoisted from its side, tilted 45 deg, lean 0 deg, a ball-top pole 2.5 m, ropes 0, base 2, at 100% of it, held at its hoist only, 1.5 m x 667, painted tapered #E4E5E2".</summary>
@@ -383,6 +403,190 @@ namespace RealFlag.UI
                    " m, ropes " + p.Ropes + ", base " + p.PoleBase + ", at " + (p.PolePosition * 100f).ToString("F0", inv) + "% of it, held at " +
                    FlagHold.LogName(p.Held) + ", " + p.Length.ToString("0.##", inv) + " m long at " + FlagProportion.Name(p.Proportion) + ", " +
                    FlagPoleFinish.LogName(p.PoleFinish) + " " + FlagPoleProfile.LogName(p.PoleProfile) + " " + FlagColours.Hex((uint)p.PoleColour);
+        }
+    }
+
+    /// <summary>What a window's Preset row shows: a preset; one of the player's, changed ("X (not saved)"); none ("(unsaved preset)").</summary>
+    public enum PresetState { Preset, NotSaved, Unsaved }
+
+    /// <summary>PlacementPreset.Shown's answer: the preset's value (Custom for none) and what the row shows.</summary>
+    public struct PresetShown
+    {
+        public int Value;
+        public PresetState State;
+
+        /// <summary>The preset's name in the game's language ("(unsaved preset)" for none). Looked up only when asked: the offline test never reaches the language files.</summary>
+        public string Name
+        {
+            get { return PlacementPreset.Name(Value); }
+        }
+    }
+
+    /// <summary>
+    /// A window whose settings a preset writes: the New flag window's (the New* settings) or the
+    /// selected flag's (Sel*, the author, 2026-11-30: "Edit window for the most part should always
+    /// be 1:1 with the new"). Each remembers the preset picked last -- the selected flag's found
+    /// afresh for each flag selected (<see cref="Owner"/>) -- by the player's NAME for one of
+    /// theirs, so a preset deleted or a list read again never leaves it on another.
+    /// </summary>
+    public sealed class PresetTarget
+    {
+        public static readonly PresetTarget New = new PresetTarget("the new flag", false);
+        public static readonly PresetTarget Sel = new PresetTarget("the selected flag", true);
+
+        private readonly bool _sel;
+
+        /// <summary>For the log: "the new flag", "the selected flag".</summary>
+        public readonly string Who;
+
+        /// <summary>After a preset is written: the selected flag redrawn as one undo step (FlagEditor.ApplyPlacement; set by SettingsCatalog). Null: nothing.</summary>
+        public Action AfterWrite;
+
+        /// <summary>Whose settings these are now (the selected flag's prop): another, and the pick is found afresh. Null: always the same (New flag).</summary>
+        public Func<uint> Owner;
+
+        private int _pickBuiltIn = -1;
+        private string _pickOwn;
+        private uint _pickFor;
+
+        private PresetTarget(string who, bool sel)
+        {
+            Who = who;
+            _sel = sel;
+        }
+
+        /// <summary>Its settings exist (Settings.Init has run, or the offline test built them).</summary>
+        public bool Ready
+        {
+            get { return _sel ? Settings.SelHoistedFrom != null : Settings.NewHoistedFrom != null; }
+        }
+
+        /// <summary>The window's flag has a picture of the player's (for the log).</summary>
+        public bool HasImage
+        {
+            get
+            {
+                IntSetting image = _sel ? Settings.SelImage : Settings.NewImage;
+                return image != null && image.value != 0;
+            }
+        }
+
+        /// <summary>The preset remembered (a built-in one's value, or the player's by name now), -1 for none.</summary>
+        public int Pick()
+        {
+            if (Owner != null)
+            {
+                uint owner = Owner();
+                if (owner != _pickFor)
+                {
+                    // Another flag selected: its own preset, if its values make one.
+                    _pickFor = owner;
+                    Forget();
+                    if (owner != 0 && Ready)
+                    {
+                        int of = PlacementPreset.Of(Now());
+                        if (of != PlacementPreset.Custom)
+                            Remember(of);
+                    }
+                }
+            }
+
+            if (_pickBuiltIn >= 0)
+                return _pickBuiltIn;
+            if (_pickOwn == null)
+                return -1;
+
+            int at = SavedPresets.IndexOf(_pickOwn);
+            return at >= 0 ? PlacementPreset.UserBase + at : -1;
+        }
+
+        /// <summary>The preset picked (or saved, or found by its values) is remembered.</summary>
+        public void Remember(int preset)
+        {
+            if (PlacementPreset.IsBuiltIn(preset))
+            {
+                _pickBuiltIn = preset;
+                _pickOwn = null;
+                return;
+            }
+
+            SavedPreset own = PlacementPreset.Own(preset);
+            _pickBuiltIn = -1;
+            _pickOwn = own != null ? own.Name : null;
+        }
+
+        public void Forget()
+        {
+            _pickBuiltIn = -1;
+            _pickOwn = null;
+        }
+
+        /// <summary>The window's values now.</summary>
+        public PlacementValues Now()
+        {
+            if (_sel)
+            {
+                return new PlacementValues
+                {
+                    HoistedFrom = Settings.SelHoistedFrom.value, Tilt = Settings.SelTilt.value, Lean = Settings.SelLean.value,
+                    Pole = Settings.SelPole.value, Height = Settings.SelHeight.value, Ropes = Settings.SelRopes.value,
+                    PoleBase = Settings.SelPoleBase.value, PolePosition = Settings.SelPolePosition.value, Held = Settings.SelHeld.value,
+                    Length = Settings.SelLength.value, Proportion = Settings.SelProportion.value,
+                    PoleColour = Settings.SelPoleColour.value, TopColour = Settings.SelTopColour.value, RopeColour = Settings.SelRopeColour.value,
+                    PoleThickness = Settings.SelPoleThickness.value, PoleProfile = Settings.SelPoleProfile.value,
+                    PoleShine = Settings.SelPoleShine.value, PoleWear = Settings.SelPoleWear.value, PoleRust = Settings.SelPoleRust.value,
+                    PoleDirt = Settings.SelPoleDirt.value, RopeThickness = Settings.SelRopeThickness.value, PoleFinish = Settings.SelPoleFinish.value,
+                    BlockShape = Settings.SelBlockShape.value, BlockWidth = Settings.SelBlockWidth.value, BlockHeight = Settings.SelBlockHeight.value,
+                    BlockColour = Settings.SelBlockColour.value, BlockWear = Settings.SelBlockWear.value,
+                };
+            }
+
+            return new PlacementValues
+            {
+                HoistedFrom = Settings.NewHoistedFrom.value, Tilt = Settings.NewTilt.value, Lean = Settings.NewLean.value,
+                Pole = Settings.NewPole.value, Height = Settings.NewHeight.value, Ropes = Settings.NewRopes.value,
+                PoleBase = Settings.NewPoleBase.value, PolePosition = Settings.NewPolePosition.value, Held = Settings.NewHeld.value,
+                Length = Settings.NewLength.value, Proportion = Settings.NewProportion.value,
+                PoleColour = Settings.NewPoleColour.value, TopColour = Settings.NewTopColour.value, RopeColour = Settings.NewRopeColour.value,
+                PoleThickness = Settings.NewPoleThickness.value, PoleProfile = Settings.NewPoleProfile.value,
+                PoleShine = Settings.NewPoleShine.value, PoleWear = Settings.NewPoleWear.value, PoleRust = Settings.NewPoleRust.value,
+                PoleDirt = Settings.NewPoleDirt.value, RopeThickness = Settings.NewRopeThickness.value, PoleFinish = Settings.NewPoleFinish.value,
+                BlockShape = Settings.NewBlockShape.value, BlockWidth = Settings.NewBlockWidth.value, BlockHeight = Settings.NewBlockHeight.value,
+                BlockColour = Settings.NewBlockColour.value, BlockWear = Settings.NewBlockWear.value,
+            };
+        }
+
+        /// <summary>The values written over the window's settings, every field of them. No log line, no follow-up (<see cref="PlacementPreset.Apply(PresetTarget, int)"/>'s).</summary>
+        public void Write(PlacementValues p)
+        {
+            if (!Ready)
+                return;
+
+            if (_sel)
+            {
+                Settings.SelHoistedFrom.value = p.HoistedFrom; Settings.SelTilt.value = p.Tilt; Settings.SelLean.value = p.Lean;
+                Settings.SelPole.value = p.Pole; Settings.SelHeight.value = p.Height; Settings.SelRopes.value = p.Ropes;
+                Settings.SelPoleBase.value = p.PoleBase; Settings.SelPolePosition.value = p.PolePosition; Settings.SelHeld.value = p.Held;
+                Settings.SelLength.value = p.Length; Settings.SelProportion.value = p.Proportion;
+                Settings.SelPoleColour.value = p.PoleColour; Settings.SelTopColour.value = p.TopColour; Settings.SelRopeColour.value = p.RopeColour;
+                Settings.SelPoleThickness.value = p.PoleThickness; Settings.SelPoleProfile.value = p.PoleProfile;
+                Settings.SelPoleShine.value = p.PoleShine; Settings.SelPoleWear.value = p.PoleWear; Settings.SelPoleRust.value = p.PoleRust;
+                Settings.SelPoleDirt.value = p.PoleDirt; Settings.SelRopeThickness.value = p.RopeThickness; Settings.SelPoleFinish.value = p.PoleFinish;
+                Settings.SelBlockShape.value = p.BlockShape; Settings.SelBlockWidth.value = p.BlockWidth; Settings.SelBlockHeight.value = p.BlockHeight;
+                Settings.SelBlockColour.value = p.BlockColour; Settings.SelBlockWear.value = p.BlockWear;
+                return;
+            }
+
+            Settings.NewHoistedFrom.value = p.HoistedFrom; Settings.NewTilt.value = p.Tilt; Settings.NewLean.value = p.Lean;
+            Settings.NewPole.value = p.Pole; Settings.NewHeight.value = p.Height; Settings.NewRopes.value = p.Ropes;
+            Settings.NewPoleBase.value = p.PoleBase; Settings.NewPolePosition.value = p.PolePosition; Settings.NewHeld.value = p.Held;
+            Settings.NewLength.value = p.Length; Settings.NewProportion.value = p.Proportion;
+            Settings.NewPoleColour.value = p.PoleColour; Settings.NewTopColour.value = p.TopColour; Settings.NewRopeColour.value = p.RopeColour;
+            Settings.NewPoleThickness.value = p.PoleThickness; Settings.NewPoleProfile.value = p.PoleProfile;
+            Settings.NewPoleShine.value = p.PoleShine; Settings.NewPoleWear.value = p.PoleWear; Settings.NewPoleRust.value = p.PoleRust;
+            Settings.NewPoleDirt.value = p.PoleDirt; Settings.NewRopeThickness.value = p.RopeThickness; Settings.NewPoleFinish.value = p.PoleFinish;
+            Settings.NewBlockShape.value = p.BlockShape; Settings.NewBlockWidth.value = p.BlockWidth; Settings.NewBlockHeight.value = p.BlockHeight;
+            Settings.NewBlockColour.value = p.BlockColour; Settings.NewBlockWear.value = p.BlockWear;
         }
     }
 }

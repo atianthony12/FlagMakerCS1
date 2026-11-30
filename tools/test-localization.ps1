@@ -66,7 +66,7 @@ foreach ($b in $blocks) {
     $kind = if ($b -match 'Kind = RowKind\.(\w+)') { $Matches[1] } else { '?' }
     $name = $null
     if ($b -match '(?:Float|Bool|Int|Key) = Settings\.(\w+)') { $name = $nameOf[$Matches[1]] }
-    if ($b -match 'Id = "(\w+)"') { $name = $Matches[1] }
+    if ($b -match '(?<!\w)Id = "(\w+)"') { $name = $Matches[1] }
     if (-not $name) {
         # AddDesign's and AddPole's rows, and AddPoleButton's: read from their calls below.
         # Their headings are still read here.
@@ -82,11 +82,13 @@ foreach ($b in $blocks) {
     }
     $shown = ($b -match 'Panel = (PanelPage\.|page\b)') -or ($b -match 'Options = OptionsPage\.')
 
-    if ($kind -ne 'Status' -and $kind -ne 'FlagList' -and $kind -ne 'PresetList') {
+    if ($kind -ne 'Status' -and $kind -ne 'FlagList') {
         [void]$needed.Add("$name.Label")
         if ($shown) { [void]$optional.Add("$name.Tooltip") }
     }
     if ($b -match 'Id2 = "(\w+)"') { [void]$needed.Add($Matches[1] + ".Label"); [void]$optional.Add($Matches[1] + ".Tooltip") }
+    # An IconButtons row's buttons (2026-11-30): each one's word, and its tooltip if it has one.
+    foreach ($m in [regex]::Matches($b, 'new RowButton\s*\{\s*Id = "(\w+)"')) { [void]$needed.Add($m.Groups[1].Value + ".Label"); [void]$optional.Add($m.Groups[1].Value + ".Tooltip") }
     if ($b -match 'HasNote = true') { [void]$needed.Add("$name.Note") }
     if ($b -match 'Confirm = true') { [void]$needed.Add("$name.Confirm") }
     if ($b -match 'Group = "(\w+)"') { [void]$needed.Add("Group." + $Matches[1]) }
@@ -124,7 +126,11 @@ Check "the pole rows are read from both tabs' AddPole and AddPoleWear calls" $po
 $buttonCalls = [regex]::Matches($catalog, 'AddPoleButton\(PanelPage\.\w+, PanelPage\.\w+, "(\w+)"')
 foreach ($call in $buttonCalls) { [void]$needed.Add($call.Groups[1].Value + ".Label"); [void]$optional.Add($call.Groups[1].Value + ".Tooltip") }
 Check "the Flagpole buttons are read from both tabs' AddPoleButton calls" $buttonCalls.Count 2
-Write-Host "      ($rows rows in the catalog, 24 of them made twice by AddDesign, 21 by AddPole, 3 by AddPoleWear, 1 by AddPoleButton)"
+# Each window's Preset row (2026-11-30), from its AddPresetRow(PanelPage.X, "Id", ...) call.
+$presetCalls = [regex]::Matches($catalog, 'AddPresetRow\(PanelPage\.\w+, "(\w+)"')
+foreach ($call in $presetCalls) { [void]$needed.Add($call.Groups[1].Value + ".Label"); [void]$optional.Add($call.Groups[1].Value + ".Tooltip") }
+Check "the Preset rows are read from both windows' AddPresetRow calls" $presetCalls.Count 2
+Write-Host "      ($rows rows in the catalog, 23 of them made twice by AddDesign, 19 by AddPole, 4 by AddPoleWear, 1 by AddPoleButton, 1 by AddPresetRow)"
 
 foreach ($enum in @('PanelPage')) {
     if ($catalog -match "public enum $enum \{([^}]*)\}") {

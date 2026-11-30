@@ -6,12 +6,21 @@
 #
 # The tabs Flags and Settings (UI/FlagsPanel.cs IconOf); the images folder's buttons (UI/FlagWidgets.cs FolderIcon);
 # the New flag window's Place row with Line Tool (Flags/LineFlags.cs Icons): flag, slash, spline, route, circle.
-# bookmark: the Presets tab and the Preset dropdown's button to it (UI/SettingsCatalog.cs AddNewPreset), 2026-11-29.
-flag | M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z | M4 22V15
+# 2026-11-30 (the Presets tab and its bookmark gone): the Preset row's Save, Save as and Delete (UI/PresetBar.cs) --
+# save-plus is NOT in lucide-static 0.460.0: its path data is lucide-static 1.84.0's (ISC); the lock between the
+# Width and Height sliders (UI/RowSet.cs), lock / lock-open; the selected flag's Go to / Copy / Delete row,
+# locate-fixed / copy / trash-2. A rect or circle written as a path.
+flag |M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z | M4 22V15
 settings | M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z | M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z
 folder-open | m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2
 slash | M22 2 2 22
 spline | M17 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0 | M3 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0 | M5 17A12 12 0 0 1 17 5
 route | M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0 | M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15 | M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0
 circle | M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0
-bookmark | m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z
+save | M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z | M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7 | M7 3v4a1 1 0 0 0 1 1h7
+save-plus | M12.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V12 | M16 13H8a1 1 0 0 0-1 1v7 | M19 22v-6 | M22 19h-6 | M7 3v4a1 1 0 0 0 1 1h7
+trash-2 | M3 6h18 | M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6 | M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2 | M10 11v6 | M14 11v6
+lock | M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z | M7 11V7a5 5 0 0 1 10 0v4
+lock-open | M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z | M7 11V7a5 5 0 0 1 9.9-1
+copy | M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z | M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2
+locate-fixed | M2 12h3 | M19 12h3 | M12 2v3 | M12 19v3 | M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0 | M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0

@@ -65,16 +65,34 @@ namespace RealFlag.UI
         /// </summary>
         Pattern,
 
-        /// <summary>The Presets tab's list of the presets, its name field and buttons (PresetsView). The in-game panel only.</summary>
-        PresetList,
+        /// <summary>
+        /// A window's Preset row (PresetBar, 2026-11-30): the dropdown of presets -- what the
+        /// window's settings make, or "X (not saved)" / "(unsaved preset)" -- and Save, Save as and
+        /// Delete beside it; <see cref="Row.Preset"/> says whose settings. No setting of its own.
+        /// The in-game panel only.
+        /// </summary>
+        PresetBar,
+
+        /// <summary>A row of small buttons, each an icon and its word (<see cref="Row.Buttons"/>): the selected flag's Go to, Copy and Delete. The in-game panel only.</summary>
+        IconButtons,
     }
 
     /// <summary>
-    /// Which part of the in-game panel a row is in: one of its tabs (Flags, Presets, Settings), the
-    /// New flag window, a page of the Flagpole popup or of the Pattern window (the new flag's, the
-    /// selected one's). None = not in it.
+    /// Which part of the in-game panel a row is in: one of its tabs (Flags, Settings), the New flag
+    /// window, a page of the Flagpole popup or of the Pattern window (the new flag's, the selected
+    /// one's). None = not in it. (Presets, the tab of 2026-11-29, went on 2026-11-30: the author's
+    /// "let's drop the Presets tab". Nothing keeps these values.)
     /// </summary>
-    public enum PanelPage { None, New, Existing, Settings, PoleNew, PoleExisting, PatternNew, PatternExisting, Presets }
+    public enum PanelPage { None, New, Existing, Settings, PoleNew, PoleExisting, PatternNew, PatternExisting }
+
+    /// <summary>One button of an <see cref="RowKind.IconButtons"/> row: its name (its word is "&lt;Id&gt;.Label"), its icon (the panel's atlas), what it does, when it is on.</summary>
+    public sealed class RowButton
+    {
+        public string Id;
+        public string Icon;
+        public Action OnClick;
+        public Func<bool> Enabled;
+    }
 
     /// <summary>General = the game's mod options page. None = not on it.</summary>
     public enum OptionsPage { None, General }
@@ -105,6 +123,29 @@ namespace RealFlag.UI
 
         /// <summary>Non-null starts a new group here. Its title is "Group.&lt;Group&gt;" in the language files.</summary>
         public string Group;
+
+        /// <summary>
+        /// What folds the group, where it is not <see cref="Group"/>: a group titled as another
+        /// folds on its own (the Flagpole popup's Wear and tear, "PoleWear": the New flag window's
+        /// opened with it on the replica, 2026-11-30). Null: the group's name.
+        /// </summary>
+        public string FoldId;
+
+        /// <summary>A PresetBar row's window: whose settings its presets write.</summary>
+        public PresetTarget Preset;
+
+        /// <summary>An IconButtons row's buttons, in order.</summary>
+        public RowButton[] Buttons;
+
+        /// <summary>
+        /// A slider that starts a lock's width later (the flag's Width and Height, 2026-11-30; the
+        /// author: "a Lock/Unlock icon next to the width/height sliders like how Figma does it"):
+        /// with <see cref="Lock"/>, the lock is drawn there, on the line between this row and the
+        /// next, its tooltip <see cref="LockTip"/>'s text.
+        /// </summary>
+        public bool Locked;
+        public BoolSetting Lock;
+        public string LockTip;
 
         /// <summary>A line of text under the row ("&lt;Name&gt;.Note"), for the warnings a tooltip would hide.</summary>
         public bool HasNote;
@@ -208,15 +249,6 @@ namespace RealFlag.UI
 
         /// <summary>A Choice row drawn as a dropdown whether or not its buttons would fit (Vanilla keeps its slider): the presets (2026-11-25).</summary>
         public bool Dropdown;
-
-        /// <summary>
-        /// A Choice row's small icon button right of its control (the Preset dropdown's bookmark to
-        /// the Presets tab, 2026-11-29): the sprite (Resources\PanelIcons), its tooltip's language
-        /// key, what a click does.
-        /// </summary>
-        public string SideIcon;
-        public string SideTip;
-        public Action OnSide;
 
         /// <summary>
         /// A slider whose name column is only as wide as the page's wide rows' names need, not the
@@ -341,13 +373,23 @@ namespace RealFlag.UI
         /// <summary>Every language key this row needs, for the startup check.</summary>
         public IEnumerable<string> TextKeys()
         {
-            if (Kind == RowKind.Status || Kind == RowKind.FlagList || Kind == RowKind.PresetList)
+            if (Kind == RowKind.Status || Kind == RowKind.FlagList)
                 yield break;
+
+            if (Kind == RowKind.IconButtons)
+            {
+                foreach (RowButton button in Buttons ?? new RowButton[0])
+                    yield return button.Id + ".Label";
+                yield break;
+            }
 
             yield return Name + ".Label";
 
-            if (SideTip != null)
-                yield return SideTip;
+            if (LockTip != null)
+                yield return LockTip;
+
+            if (ResetKey != null)
+                yield return ResetKey;
 
             // Tooltips are optional (Tooltip): a row without one is not missing a key.
             if (Id2 != null)
@@ -483,10 +525,13 @@ namespace RealFlag.UI
             }
         }
 
+        /// <summary>The reset icon's words where they are not "Back to the default" (the Preset row's: back to its preset). Null: those.</summary>
+        public string ResetKey;
+
         /// <summary>The row's reset icon's words.</summary>
         public string ResetHint
         {
-            get { return Localization.Get("Reset.Default"); }
+            get { return Localization.Get(ResetKey ?? "Reset.Default"); }
         }
     }
 
@@ -904,7 +949,6 @@ namespace RealFlag.UI
 
             BuildNew();
             BuildExisting();
-            BuildPresets();
             BuildWind();
             BuildGeneralOptions();
             BuildHidden();
@@ -1119,6 +1163,15 @@ namespace RealFlag.UI
                 Min = FlagSize.Min, Max = FlagSize.Max, Step = 0.1f,
                 WideSlider = true,
                 Format = Metres,
+                // The lock between the two sliders, on the line between their rows (2026-11-30, the
+                // author: "Rather than having this option, let's add a Lock/Unlock icon next to the
+                // width/height sliders like how Figma does it"): Lock width and height, one switch
+                // for both windows, a country's flag's sides too (since 2026-11-10). It locks the
+                // sides to each other only, never the shape (2026-11-10: "it's also locking
+                // Proportions which we don't want"). Its words are its tooltip.
+                Locked = true,
+                Lock = Settings.LinkSize,
+                LockTip = "LinkSize.Label",
                 AfterChange = resized,
                 Enabled = enabled,
             });
@@ -1135,22 +1188,8 @@ namespace RealFlag.UI
                 Min = FlagSize.Min, Max = FlagSize.Max, Step = 0.1f,
                 WideSlider = true,
                 Format = HeightText(country, proportion, hoistedFrom),
+                Locked = true,
                 AfterChange = resized,
-                Enabled = enabled,
-            });
-
-            // One switch for both windows, a country's flag's sides too (since 2026-11-10).
-            // Switched back on, a flag with a picture takes the picture's shape again.
-            Add(new Row
-            {
-                Kind = RowKind.Toggle,
-                Panel = page,
-                Bool = Settings.LinkSize,
-                DefaultBool = Settings.Defaults.LinkSize,
-                // It locks the sides to each other only, never the Proportions row (the author,
-                // 2026-11-10: "it's also locking Proportions which we don't want"): ticked again it no
-                // longer puts a picture's shape back over the one chosen.
-                AfterChange = State("width and height together", OnOff(Settings.LinkSize)),
                 Enabled = enabled,
             });
 
@@ -1206,7 +1245,10 @@ namespace RealFlag.UI
                 DefaultFloat = Settings.Defaults.CutDepth,
                 Min = FlagCut.MinDepth * 100f, Max = FlagCut.MaxDepth * 100f, Step = 1f,
                 AfterChange = resized,
-                Enabled = () => (enabled == null || enabled()) && FlagCut.UsesDepth(cut.value),
+                Enabled = enabled,
+                // Shown only for a cut that has a depth, not greyed (the author, 2026-11-30: "Show
+                // this only when a shape that has Cut is selected").
+                ShownWhile = () => FlagCut.UsesDepth(cut.value),
             });
 
             // Also held at (the author, 2026-11-11: banners "hoisted from the side, but are steady
@@ -1414,11 +1456,17 @@ namespace RealFlag.UI
         /// ropes, colours and thickness, and the hoist's tilt and lean -- the pole's angle, which a
         /// flag on a pole of the city's own (a wall-mounted one) has too.
         /// </summary>
+        /// <remarks>
+        /// In folding sections since 2026-11-30 (the author: "Options here are overwhelming. Maybe
+        /// we can section them ... Wear and tear on its own, the Block dirt/tear should also be
+        /// under it"): Pole (open at first), Colors and finish, Ropes, Concrete block (only with a
+        /// Block base), then AddPoleWear's Wear and tear. Their folds are Settings.PoleFolded's.
+        /// </remarks>
         private static void AddPole(PanelPage page, IntSetting pole, FloatSetting height, IntSetting ropes, IntSetting poleColour, IntSetting topColour,
                                     IntSetting ropeColour, FloatSetting thickness, FloatSetting tilt, FloatSetting lean, IntSetting hoistedFrom,
                                     IntSetting profile, IntSetting poleBase, FloatSetting shine, FloatSetting ropeThickness,
                                     FloatSetting position, IntSetting finish, IntSetting blockShape, FloatSetting blockWidth,
-                                    FloatSetting blockHeight, IntSetting blockColour, FloatSetting blockWear,
+                                    FloatSetting blockHeight, IntSetting blockColour,
                                     Action changed, Action heightChanged, Func<bool> enabled)
         {
             // Hoisted from its top, a flag has no pole (FlagSpec.HasPole): the pole's rows grey out,
@@ -1431,6 +1479,7 @@ namespace RealFlag.UI
             {
                 Kind = RowKind.Choice,
                 Panel = page,
+                Group = "Pole",
                 Int = pole,
                 DefaultInt = Settings.Defaults.Pole,
                 ChoiceValues = FlagPoleStyle.Values,
@@ -1465,15 +1514,181 @@ namespace RealFlag.UI
                 Enabled = drawn,
             });
 
-            // The concrete block's own rows, under Base and only with a Block base (the author,
+            // How tall a pole that stands is (its foot to the flag's top); a crossbar reaching out
+            // level finds its own length, along to its wall. The slider goes to LockedHeight (the
+            // author: "The range is too far"); its "Allow taller poles" switch is gone (2026-11-11:
+            // "let's just remove this. no need for it"). A pole taller than the slider reaches (an
+            // older one, a copy, the file's value) keeps its height, and its readout says it.
+            Func<float> top = () => Settings.Defaults.LockedHeight;
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Panel = page,
+                Float = height,
+                DefaultFloat = Settings.Defaults.Height,
+                Min = 1f, Max = Settings.Defaults.MaxNewHeight, Step = 0.5f,
+                SliderMax = top,
+                Format = Metres,
+                ReadoutOverride = () => height.value > top() + 0.01f ? Metres(height.value) : null,
+                AfterChange = heightChanged,
+                Enabled = standing,
+            });
+
+            // Where the flag flies on its pole (the author, 2026-11-10: "like half masting"): 100%
+            // the top, 50% half-mast; the pole keeps its height and foot (FlagPoleShape.Drop).
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Panel = page,
+                Float = position,
+                DefaultFloat = Settings.Defaults.PolePosition,
+                Min = 0f, Max = 100f, Step = 5f,
+                AfterChange = changed,
+                Enabled = standing,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Panel = page,
+                Float = thickness,
+                DefaultFloat = Settings.Defaults.PoleThickness,
+                Min = FlagSpec.MinPoleThickness * 100f, Max = FlagSpec.MaxPoleThickness * 100f, Step = 5f,
+                AfterChange = changed,
+                Enabled = drawn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Panel = page,
+                Float = tilt,
+                DefaultFloat = Settings.Defaults.Tilt,
+                Min = -FlagSpec.MaxTilt, Max = FlagSpec.MaxTilt, Step = 1f,
+                Format = Degrees,
+                AfterChange = changed,
+                Enabled = enabled,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Panel = page,
+                Float = lean,
+                DefaultFloat = Settings.Defaults.Lean,
+                Min = -FlagSpec.MaxTilt, Max = FlagSpec.MaxTilt, Step = 1f,
+                Format = Degrees,
+                AfterChange = changed,
+                Enabled = enabled,
+            });
+
+            // Colors and finish. Painted, or bare galvanized zinc (the author, 2026-11-19): zinc has
+            // its own grey, so its pole colour row goes while it is galvanized; the Shine stays (new
+            // bright zinc, dull aged).
+            Add(new Row
+            {
+                Kind = RowKind.Choice,
+                Panel = page,
+                Group = "PoleLook",
+                Int = finish,
+                DefaultInt = Settings.Defaults.PoleFinish,
+                ChoiceValues = FlagPoleFinish.Values,
+                ChoiceKeys = FlagPoleFinish.NameKeys,
+                AfterChange = changed,
+                Enabled = drawn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Colour,
+                Panel = page,
+                Int = poleColour,
+                ColourAlone = true,
+                DefaultInt = Settings.Defaults.PoleColour,
+                AfterChange = changed,
+                Enabled = drawn,
+                ShownWhile = () => finish.value != FlagPoleFinish.Galvanized,
+            });
+
+            // How glossy its paint is, in place of materials (the author, 2026-11-09: "We have the
+            // color picker. If anything, let's just add a slider for specular/shininess").
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Panel = page,
+                Float = shine,
+                DefaultFloat = Settings.Defaults.PoleShine,
+                Min = 0f, Max = 100f, Step = 5f,
+                AfterChange = changed,
+                Enabled = drawn,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Colour,
+                Panel = page,
+                Int = topColour,
+                ColourAlone = true,
+                DefaultInt = Settings.Defaults.TopColour,
+                AfterChange = changed,
+                Enabled = () => drawn() && FlagPoleStyle.HasGilt(pole.value),
+            });
+
+            // Ropes.
+            Add(new Row
+            {
+                Kind = RowKind.Choice,
+                Panel = page,
+                Group = "Ropes",
+                Int = ropes,
+                DefaultInt = Settings.Defaults.Ropes,
+                ChoiceValues = FlagRopes.Values,
+                ChoiceKeys = FlagRopes.NameKeys,
+                AfterChange = changed,
+                Enabled = drawn,
+            });
+
+            // The rope's rows are shown only with a rope (the author, 2026-11-11: "if there's no rope,
+            // hide this row"); PolePanel.Relayout closes the popup up. One condition, shared.
+            Func<bool> hasRopes = () => ropes.value > 0;
+
+            // How thick the ropes are against the pole's own (the author, 2026-11-09: "we can add a
+            // thickness slider" for the ropes).
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Panel = page,
+                Float = ropeThickness,
+                DefaultFloat = Settings.Defaults.RopeThickness,
+                Min = FlagSpec.MinRopeThickness * 100f, Max = FlagSpec.MaxRopeThickness * 100f, Step = 5f,
+                AfterChange = changed,
+                Enabled = () => drawn() && ropes.value > 0,
+                ShownWhile = hasRopes,
+            });
+
+            Add(new Row
+            {
+                Kind = RowKind.Colour,
+                Panel = page,
+                Int = ropeColour,
+                ColourAlone = true,
+                DefaultInt = Settings.Defaults.RopeColour,
+                AfterChange = changed,
+                Enabled = () => drawn() && ropes.value > 0,
+                ShownWhile = hasRopes,
+            });
+
+            // Concrete block: its own section, heading and all, only with a Block base (the author,
             // 2026-11-19: "basic options like size, color, rounded or not, wear and tear"), as the
             // rope's rows only with a rope: one condition, shared (RowSet makes a block of the run
-            // of rows with the same one). Grey where it is not drawn: a pole that does not stand.
+            // of rows with the same one; a heading shows with its first row's). Grey where it is not
+            // drawn: a pole that does not stand. Its wear is under Wear and tear (AddPoleWear).
             Func<bool> hasBlock = () => poleBase.value == FlagPoleBase.Block;
             Add(new Row
             {
                 Kind = RowKind.Choice,
                 Panel = page,
+                Group = "Block",
                 Int = blockShape,
                 DefaultInt = Settings.Defaults.BlockShape,
                 ChoiceValues = FlagBlockShape.Values,
@@ -1520,186 +1735,17 @@ namespace RealFlag.UI
                 Enabled = standing,
                 ShownWhile = hasBlock,
             });
-
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = page,
-                Float = blockWear,
-                DefaultFloat = Settings.Defaults.BlockWear,
-                Min = 0f, Max = 100f, Step = 5f,
-                AfterChange = changed,
-                Enabled = standing,
-                ShownWhile = hasBlock,
-            });
-
-            // How tall a pole that stands is (its foot to the flag's top); a crossbar reaching out
-            // level finds its own length, along to its wall. The slider goes to LockedHeight (the
-            // author: "The range is too far"); its "Allow taller poles" switch is gone (2026-11-11:
-            // "let's just remove this. no need for it"). A pole taller than the slider reaches (an
-            // older one, a copy, the file's value) keeps its height, and its readout says it.
-            Func<float> top = () => Settings.Defaults.LockedHeight;
-            Add(new Row
-            {
-                Kind = RowKind.Value,
-                Panel = page,
-                Float = height,
-                DefaultFloat = Settings.Defaults.Height,
-                Min = 1f, Max = Settings.Defaults.MaxNewHeight, Step = 0.5f,
-                SliderMax = top,
-                Format = Metres,
-                ReadoutOverride = () => height.value > top() + 0.01f ? Metres(height.value) : null,
-                AfterChange = heightChanged,
-                Enabled = standing,
-            });
-
-            // Where the flag flies on its pole (the author, 2026-11-10: "like half masting"): 100%
-            // the top, 50% half-mast; the pole keeps its height and foot (FlagPoleShape.Drop).
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = page,
-                Float = position,
-                DefaultFloat = Settings.Defaults.PolePosition,
-                Min = 0f, Max = 100f, Step = 5f,
-                AfterChange = changed,
-                Enabled = standing,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Choice,
-                Panel = page,
-                Int = ropes,
-                DefaultInt = Settings.Defaults.Ropes,
-                ChoiceValues = FlagRopes.Values,
-                ChoiceKeys = FlagRopes.NameKeys,
-                AfterChange = changed,
-                Enabled = drawn,
-            });
-
-            // The rope's rows are shown only with a rope (the author, 2026-11-11: "if there's no rope,
-            // hide this row"); PolePanel.Relayout closes the popup up. One condition, shared.
-            Func<bool> hasRopes = () => ropes.value > 0;
-
-            // How thick the ropes are against the pole's own (the author, 2026-11-09: "we can add a
-            // thickness slider" for the ropes).
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = page,
-                Float = ropeThickness,
-                DefaultFloat = Settings.Defaults.RopeThickness,
-                Min = FlagSpec.MinRopeThickness * 100f, Max = FlagSpec.MaxRopeThickness * 100f, Step = 5f,
-                AfterChange = changed,
-                Enabled = () => drawn() && ropes.value > 0,
-                ShownWhile = hasRopes,
-            });
-
-            // Painted, or bare galvanized zinc (the author, 2026-11-19): zinc has its own grey, so its
-            // pole colour row goes while it is galvanized; the Shine stays (new bright zinc, dull aged).
-            Add(new Row
-            {
-                Kind = RowKind.Choice,
-                Panel = page,
-                Int = finish,
-                DefaultInt = Settings.Defaults.PoleFinish,
-                ChoiceValues = FlagPoleFinish.Values,
-                ChoiceKeys = FlagPoleFinish.NameKeys,
-                AfterChange = changed,
-                Enabled = drawn,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Colour,
-                Panel = page,
-                Int = poleColour,
-                ColourAlone = true,
-                DefaultInt = Settings.Defaults.PoleColour,
-                AfterChange = changed,
-                Enabled = drawn,
-                ShownWhile = () => finish.value != FlagPoleFinish.Galvanized,
-            });
-
-            // How glossy its paint is, in place of materials (the author, 2026-11-09: "We have the
-            // color picker. If anything, let's just add a slider for specular/shininess").
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = page,
-                Float = shine,
-                DefaultFloat = Settings.Defaults.PoleShine,
-                Min = 0f, Max = 100f, Step = 5f,
-                AfterChange = changed,
-                Enabled = drawn,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Colour,
-                Panel = page,
-                Int = topColour,
-                ColourAlone = true,
-                DefaultInt = Settings.Defaults.TopColour,
-                AfterChange = changed,
-                Enabled = () => drawn() && FlagPoleStyle.HasGilt(pole.value),
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Colour,
-                Panel = page,
-                Int = ropeColour,
-                ColourAlone = true,
-                DefaultInt = Settings.Defaults.RopeColour,
-                AfterChange = changed,
-                Enabled = () => drawn() && ropes.value > 0,
-                ShownWhile = hasRopes,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Percent,
-                Panel = page,
-                Float = thickness,
-                DefaultFloat = Settings.Defaults.PoleThickness,
-                Min = FlagSpec.MinPoleThickness * 100f, Max = FlagSpec.MaxPoleThickness * 100f, Step = 5f,
-                AfterChange = changed,
-                Enabled = drawn,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Value,
-                Panel = page,
-                Float = tilt,
-                DefaultFloat = Settings.Defaults.Tilt,
-                Min = -FlagSpec.MaxTilt, Max = FlagSpec.MaxTilt, Step = 1f,
-                Format = Degrees,
-                AfterChange = changed,
-                Enabled = enabled,
-            });
-
-            Add(new Row
-            {
-                Kind = RowKind.Value,
-                Panel = page,
-                Float = lean,
-                DefaultFloat = Settings.Defaults.Lean,
-                Min = -FlagSpec.MaxTilt, Max = FlagSpec.MaxTilt, Step = 1f,
-                Format = Degrees,
-                AfterChange = changed,
-                Enabled = enabled,
-            });
         }
 
         /// <summary>
         /// The Flagpole popup's wear and tear, last on its page: worn, rust and dirt -- the pole's
-        /// look only (FlagPole.shader), every pole its own scatter.
+        /// look only (FlagPole.shader), every pole its own scatter -- and the concrete block's wear
+        /// with a Block base (the author, 2026-11-30: "the Block dirt/tear should also be under it").
+        /// Titled as the New flag window's Wear and tear, folded on its own ("PoleWear").
         /// </summary>
         private static void AddPoleWear(PanelPage page, IntSetting pole, IntSetting hoistedFrom, FloatSetting wear, FloatSetting rust,
-                                        FloatSetting dirt, Action changed, Func<bool> enabled)
+                                        FloatSetting dirt, IntSetting poleBase, FloatSetting tilt, FloatSetting lean, FloatSetting blockWear,
+                                        Action changed, Func<bool> enabled)
         {
             Func<bool> drawn = () => (enabled == null || enabled()) && hoistedFrom.value != FlagHoist.Top && pole.value != FlagPoleStyle.None;
             Add(new Row
@@ -1707,6 +1753,7 @@ namespace RealFlag.UI
                 Kind = RowKind.Percent,
                 Panel = page,
                 Group = "Wear",
+                FoldId = "PoleWear",
                 Float = wear,
                 DefaultFloat = Settings.Defaults.PoleWear,
                 Min = 0f, Max = 100f, Step = 5f,
@@ -1734,6 +1781,20 @@ namespace RealFlag.UI
                 Min = 0f, Max = 100f, Step = 5f,
                 AfterChange = changed,
                 Enabled = drawn,
+            });
+
+            // The block's wear: only with a Block base, grey where the block is not drawn (a pole
+            // that does not stand), as the block's own rows (AddPole).
+            Add(new Row
+            {
+                Kind = RowKind.Percent,
+                Panel = page,
+                Float = blockWear,
+                DefaultFloat = Settings.Defaults.BlockWear,
+                Min = 0f, Max = 100f, Step = 5f,
+                AfterChange = changed,
+                Enabled = () => drawn() && Stands(tilt, lean, hoistedFrom),
+                ShownWhile = () => poleBase.value == FlagPoleBase.Block,
             });
         }
 
@@ -1815,57 +1876,31 @@ namespace RealFlag.UI
         /// </summary>
         private static void AddNewPreset()
         {
-            // 2026-11-29 (the author: "Let's add a tab, Presets. And next to the Presets dropdown a
-            // button/link to the Presets tab"): the player's own presets listed between Banner and
-            // Custom (ChoiceValues set again whenever the New flag window is built:
-            // RefreshPresetChoices), named by ChoiceText; the bookmark beside the dropdown closes
-            // the window and opens the panel's Presets tab, where they are saved. ChoiceKeys stay
-            // for the startup check of their texts.
-            Add(new Row
-            {
-                Kind = RowKind.Choice,
-                Panel = PanelPage.New,
-                Int = Settings.NewPreset,
-                DefaultInt = PlacementPreset.Default,
-                ChoiceValues = PlacementPreset.Values,
-                ChoiceKeys = PlacementPreset.NameKeys,
-                ChoiceText = PlacementPreset.Name,
-                Dropdown = true,
-                SideIcon = "bookmark",
-                SideTip = "Presets.EditTip",
-                OnSide = () =>
-                {
-                    Log.Msg("flags: the Preset row's bookmark: the New flag window closed for the panel's Presets tab");
-                    NewFlagPanel.Close();
-                    FlagsPanel.ShowPresets();
-                },
-                AfterChange = () => PlacementPreset.Apply(Settings.NewPreset.value),
-            });
-            _presetRow = _rows[_rows.Count - 1];
-        }
-
-        private static Row _presetRow;
-
-        /// <summary>The Preset dropdown's entries as SavedPresets has them now: before the New flag window builds its rows.</summary>
-        public static void RefreshPresetChoices()
-        {
-            if (_rows == null)
-                Build();
-            if (_presetRow != null)
-                _presetRow.ChoiceValues = PlacementPreset.ChoiceValues();
+            // 2026-11-29: the player's own presets after the three (the Presets tab saved them).
+            // 2026-11-30 (the author, on the panel's replica, after Real Glass's profile bar): no
+            // Custom entry, no Presets tab -- the row itself saves (Save, Save as) and deletes; its
+            // reset icon picks With pole (asking first when that would throw changes away).
+            AddPresetRow(PanelPage.New, "NewPreset", PresetTarget.New, null);
         }
 
         /// <summary>
-        /// The Presets tab (2026-11-29): the presets, built-in and the player's, a name field, Save,
-        /// Rename and Delete (PresetsView). One row, no setting.
+        /// A window's Preset row (PresetBar): New flag's, and the selected flag's -- the same row
+        /// (the author, 2026-11-30: "Edit window for the most part should always be 1:1 with the
+        /// new"). Its reset icon: back to the preset the changes were made on (PresetBar.Revert, after
+        /// asking), lit only while there are changes -- not to With pole (the author, 2026-11-30).
         /// </summary>
-        private static void BuildPresets()
+        private static void AddPresetRow(PanelPage page, string id, PresetTarget target, Func<bool> enabled)
         {
             Add(new Row
             {
-                Kind = RowKind.PresetList,
-                Panel = PanelPage.Presets,
-                Id = "PresetList",
+                Kind = RowKind.PresetBar,
+                Panel = page,
+                Id = id,
+                Preset = target,
+                AtDefault = () => PlacementPreset.Shown(target).State == PresetState.Preset,
+                ResetTo = () => PresetBar.Revert(target),
+                ResetKey = "Preset.ResetTip",
+                Enabled = enabled,
             });
         }
 
@@ -1934,9 +1969,9 @@ namespace RealFlag.UI
                     Settings.NewPoleThickness, Settings.NewTilt, Settings.NewLean, Settings.NewHoistedFrom,
                     Settings.NewPoleProfile, Settings.NewPoleBase, Settings.NewPoleShine, Settings.NewRopeThickness, Settings.NewPolePosition,
                     Settings.NewPoleFinish, Settings.NewBlockShape, Settings.NewBlockWidth, Settings.NewBlockHeight, Settings.NewBlockColour,
-                    Settings.NewBlockWear, null, null, null);
+                    null, null, null);
             AddPoleWear(PanelPage.PoleNew, Settings.NewPole, Settings.NewHoistedFrom, Settings.NewPoleWear, Settings.NewPoleRust,
-                        Settings.NewPoleDirt, null, null);
+                        Settings.NewPoleDirt, Settings.NewPoleBase, Settings.NewTilt, Settings.NewLean, Settings.NewBlockWear, null, null);
 
             // Snapping (2026-11-29, the author: "when it's on, flags snap to anything like
             // buildings, networks, etc. and when it's off, props are always on the ground level",
@@ -1991,7 +2026,8 @@ namespace RealFlag.UI
             });
 
             // Under it: a banner from its top keeps in front of a plate through its hoist, never
-            // back into the wall behind it (the author, 2026-11-09; FlagSpec.BackPlate).
+            // back into the wall behind it (the author, 2026-11-09; FlagSpec.BackPlate). "Keep off
+            // walls" since 2026-11-30 (the author: "This isn't clear what it does"), its tooltip his.
             Add(new Row
             {
                 Kind = RowKind.Toggle,
@@ -2063,6 +2099,16 @@ namespace RealFlag.UI
                 DefaultFloat = Settings.Defaults.Rotation,
                 Min = 0f, Max = 359f, Step = 1f,
                 Format = Degrees,
+            });
+
+            // Lock width and height: no row since 2026-11-30, the lock between the Width and Height
+            // sliders (both windows) sets it. Kept in the file, put back by a reset.
+            Add(new Row
+            {
+                Kind = RowKind.Toggle,
+                Bool = Settings.LinkSize,
+                DefaultBool = Settings.Defaults.LinkSize,
+                AfterChange = State("width and height together", OnOff(Settings.LinkSize)),
             });
 
             // What the width and height sliders work through: kept in the file, put back by a
@@ -2190,32 +2236,39 @@ namespace RealFlag.UI
             int firstSelected = Rows.Count;
 
             // The selected flag's own buttons just under the list, where no folded group can hide
-            // them (the groups below fold: the author, 2026-11-11).
+            // them (the groups below fold: the author, 2026-11-11): one row of small buttons, an icon
+            // and a word each, Delete last (the author, 2026-11-30: "There's no need for the Copy
+            // button to be this large. I'm thinking all three can fit in the same row, smaller
+            // buttons with icons"). Copy: its design into the New flag window, which opens to place it.
             Add(new Row
             {
-                Kind = RowKind.Button,
+                Kind = RowKind.IconButtons,
                 Panel = PanelPage.Existing,
                 Id = "GoToFlag",
-                OnClick = FlagEditor.GoTo,
-                Enabled = selected,
-                Id2 = "DeleteFlag",
-                OnClick2 = FlagEditor.ConfirmDelete,
-                Enabled2 = selected,
+                Buttons = new[]
+                {
+                    new RowButton { Id = "GoToFlag", Icon = "icon-locate-fixed", OnClick = FlagEditor.GoTo, Enabled = selected },
+                    new RowButton
+                    {
+                        Id = "CopyToNew", Icon = "icon-copy",
+                        OnClick = () =>
+                        {
+                            FlagEditor.CopyToNew();
+                            NewFlagPanel.Open();
+                        },
+                        Enabled = () => selected() && FlagPrefab.Info != null,
+                    },
+                    new RowButton { Id = "DeleteFlag", Icon = "icon-trash-2", OnClick = FlagEditor.ConfirmDelete, Enabled = selected },
+                },
             });
 
-            // Another like it: its design into the New flag window, which opens to place it.
-            Add(new Row
-            {
-                Kind = RowKind.Button,
-                Panel = PanelPage.Existing,
-                Id = "CopyToNew",
-                OnClick = () =>
-                {
-                    FlagEditor.CopyToNew();
-                    NewFlagPanel.Open();
-                },
-                Enabled = () => selected() && FlagPrefab.Info != null,
-            });
+            // Its Preset row, as New flag's (the author, 2026-11-30: "Edit window for the most part
+            // should always be 1:1 with the new"): a preset writes the flag's hoist, pole, holds and
+            // size, never its design, as one undo step; the preset it shows is found afresh for each
+            // flag selected; picking asks first when the flag's setup is in no preset.
+            PresetTarget.Sel.AfterWrite = FlagEditor.ApplyPlacement;
+            PresetTarget.Sel.Owner = () => FlagEditor.Selected;
+            AddPresetRow(PanelPage.Existing, "SelPreset", PresetTarget.Sel, selected);
 
             var pictures = new ImageTarget
             {
@@ -2267,10 +2320,11 @@ namespace RealFlag.UI
                     Settings.SelPoleThickness, Settings.SelTilt, Settings.SelLean, Settings.SelHoistedFrom,
                     Settings.SelPoleProfile, Settings.SelPoleBase, Settings.SelPoleShine, Settings.SelRopeThickness, Settings.SelPolePosition,
                     Settings.SelPoleFinish, Settings.SelBlockShape, Settings.SelBlockWidth, Settings.SelBlockHeight, Settings.SelBlockColour,
-                    Settings.SelBlockWear, FlagEditor.ApplyDesign, FlagEditor.ApplyPoleHeight, selected);
+                    FlagEditor.ApplyDesign, FlagEditor.ApplyPoleHeight, selected);
 
             AddPoleWear(PanelPage.PoleExisting, Settings.SelPole, Settings.SelHoistedFrom, Settings.SelPoleWear, Settings.SelPoleRust,
-                        Settings.SelPoleDirt, FlagEditor.ApplyDesign, selected);
+                        Settings.SelPoleDirt, Settings.SelPoleBase, Settings.SelTilt, Settings.SelLean, Settings.SelBlockWear,
+                        FlagEditor.ApplyDesign, selected);
 
             Add(new Row
             {
@@ -2620,6 +2674,15 @@ namespace RealFlag.UI
                 Int = Settings.PanelFolded,
                 DefaultInt = Settings.Defaults.PanelFolded,
                 Min = 0f, Max = (1 << Settings.FoldGroups.Length) - 1, Step = 1f,
+            });
+
+            // The Flagpole popup's folded sections (2026-11-30): its own, kept in the file, no row.
+            Add(new Row
+            {
+                Kind = RowKind.Value,
+                Int = Settings.PoleFolded,
+                DefaultInt = Settings.Defaults.PoleFolded,
+                Min = 0f, Max = (1 << Settings.PoleFoldGroups.Length) - 1, Step = 1f,
             });
 
             Add(new Row

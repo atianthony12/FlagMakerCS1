@@ -11,18 +11,31 @@ development). On the Steam Workshop:
 
 ### New
 
-- **Freeze flags when designing** (on by default; the Settings tab and the options page): the flag
-  you are placing and the one you have selected are held **Flat**, whatever their Motion, so you see
-  the whole design while you work on it. Each moves as its Motion says again once placed or let go;
-  a Loop flag's loop is still recorded meanwhile.
+- **Freeze flags when creating or editing** (on by default; the Settings tab and the options page):
+  the flag you are placing and the one you have selected are held **Flat**, whatever their Motion,
+  so you see the whole design while you work on it. Each moves as its Motion says again once placed
+  or let go; a Loop flag's loop is still recorded meanwhile.
 - **Snapping** (on by default; the New flag window): on, a new flag stands on whatever is under
   your mouse, as before: a roof, a road, a bridge or the ground. Off, it always stands on the
   ground, and Snap to walls and Snap to edges are greyed out.
-- **Your own presets** (a new Presets tab on the panel, and a bookmark button beside the New flag
-  window's **Preset** dropdown that opens it): save the New flag window's setup (how the flag
-  hangs, its pole and its size, never its design) under a name, then rename or delete it. Your
-  presets show in the dropdown after the three built-in ones, which can't be changed. They are
-  kept in `FlagMaker\Presets.xml`, for every city.
+- **Your own presets**, saved right from the **Preset** row: save the setup (how the flag hangs,
+  its pole and its size, never its design) as a preset of your own, save your changes into it, or
+  delete it. Your presets show in the dropdown after the three built-in ones, which can't be
+  changed. They are kept in `FlagMaker\Presets.xml`, for every city.
+- **The selected flag has a Preset row too**, the same as the New flag window's: a preset sets the
+  flag's hang, pole and size in one undo step, never its design.
+
+### Changed
+
+- **The Preset row**: no more **Custom** entry. Change a preset of yours and it shows "(not saved)"
+  after its name; change a built-in one and it shows **(unsaved preset)**. **Save**, **Save as** and
+  **Delete** sit beside the dropdown. Picking another preset asks first when your setup isn't saved.
+- **The Flagpole window** is in folding sections (Pole, Colors and finish, Ropes, Concrete block,
+  Wear and tear), and its title is just **Flagpole**. The block's wear is under Wear and tear.
+- **Back plate** is now **Keep off walls**, with a tooltip saying what it does.
+- **Lock width and height** is a lock button between the Width and Height sliders.
+- **Cut depth** shows only for a shape that has a cut.
+- The selected flag's **Go to**, **Copy** and **Delete** are smaller, in one row, with icons.
 
 ## 1.0.0 — 2026-11-27
 

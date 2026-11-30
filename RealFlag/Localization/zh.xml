@@ -79,7 +79,6 @@
   <!-- ==================== The in-game panel (F6) ==================== -->
 
   <String key="Tab.Existing">旗帜</String>
-  <String key="Tab.Presets">预设</String>
   <String key="Tab.Settings">设置</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">新建旗帜</String>
@@ -236,22 +235,22 @@
   <String key="Preset.Default">带旗杆</String>
   <String key="Preset.Wall">挂在墙上</String>
   <String key="Preset.Banner">道旗</String>
-  <String key="Preset.Custom">自定义</String>
-  <String key="Presets.EditTip">保存你自己的预设</String>
-  <String key="Presets.BuiltIn">内置</String>
-  <String key="Presets.BuiltInTip">随模组提供，已锁定。</String>
-  <String key="Presets.Now">当前新旗帜：{0}</String>
-  <String key="Presets.Locked">内置预设无法更改。</String>
-  <String key="Presets.Name">名称</String>
-  <String key="Presets.NameTip">保存所用的名称。</String>
-  <String key="Presets.Save">保存</String>
-  <String key="Presets.SaveTip">保存旗杆、升挂方式和尺寸。</String>
-  <String key="Presets.Rename">重命名</String>
-  <String key="Presets.RenameTip">重命名所选的预设。</String>
-  <String key="Presets.Delete">删除</String>
-  <String key="Presets.DeleteTip">删除所命名的预设。</String>
-  <String key="Presets.OpenTip">打开新建旗帜窗口。</String>
-  <String key="Presets.ReplaceConfirm">用新建旗帜的设置替换预设“{0}”？</String>
+  <String key="SelPreset.Label">预设</String>
+  <String key="Preset.NotSaved">{0}（未保存）</String>
+  <String key="Preset.Unsaved">（未保存的预设）</String>
+  <String key="Preset.SaveTo">保存对此预设的更改</String>
+  <String key="Preset.SaveNew">另存为新预设</String>
+  <String key="Preset.Delete">删除此预设</String>
+  <String key="Preset.CantSave">内置预设无法保存</String>
+  <String key="Preset.CantDelete">内置预设无法删除</String>
+  <String key="Preset.UseSaveAs">新预设请使用另存为</String>
+  <String key="Preset.ResetTip">撤销对此预设的更改</String>
+  <String key="Preset.Naming">输入名称后按回车</String>
+  <String key="Preset.NameTaken">该名称已被使用。</String>
+  <String key="Preset.NameBuiltIn">该名称属于内置预设。</String>
+  <String key="Preset.Confirm.Discard">你对“{0}”的更改尚未保存。\n\n仍要选择“{1}”吗？更改将会丢失。若要保留，请点击“否”，然后先点击保存或另存为。</String>
+  <String key="Preset.Confirm.Replace">当前设置尚未保存为预设。\n\n仍要选择“{0}”吗？它将被替换。若要保留，请点击“否”，然后先点击另存为。</String>
+  <String key="Preset.Confirm.Revert">撤销你对“{0}”的更改？\n\n这些更改尚未保存，将会丢失。</String>
   <String key="Presets.DeleteConfirm">删除预设“{0}”？用它放置的旗帜保持不变。</String>
   <String key="Presets.SaveFailed">无法写入预设。未做任何更改。</String>
 
@@ -266,8 +265,12 @@
   <!-- A pole that stands: its style, its height (metres), its ropes. -->
   <String key="PoleButton.Tall">旗杆：{0}，{1} 米，绳索：{2}</String>
   <String key="PoleButton.Tilted">，倾斜 {0}° / {1}°</String>
-  <String key="Tab.PoleNew">新旗帜的旗杆</String>
-  <String key="Tab.PoleExisting">选中旗帜的旗杆</String>
+  <String key="Tab.PoleNew">旗杆</String>
+  <String key="Tab.PoleExisting">旗杆</String>
+  <String key="Group.Pole">旗杆</String>
+  <String key="Group.PoleLook">颜色与表面</String>
+  <String key="Group.Ropes">绳索</String>
+  <String key="Group.Block">混凝土块</String>
 
   <String key="NewPole.Label">旗杆</String>
   <String key="SelPole.Label">旗杆</String>
@@ -358,10 +361,12 @@
   <String key="NewSnapping.Label">吸附</String>
   <String key="NewSnapWalls.Label">吸附墙面</String>
   <String key="NewSnapEdges.Label">吸附边缘</String>
-  <String key="NewBackPlate.Label">背板</String>
+  <String key="NewBackPlate.Label">远离墙面</String>
+  <String key="NewBackPlate.Tooltip">在旗帜后方加一道隐形墙，避免旗帜穿进建筑</String>
 
   <String key="NewRotation.Label">朝向</String>
-  <String key="SelBackPlate.Label">背板</String>
+  <String key="SelBackPlate.Label">远离墙面</String>
+  <String key="SelBackPlate.Tooltip">在旗帜后方加一道隐形墙，避免旗帜穿进建筑</String>
 
   <!-- A standing pole's height, its foot to the flag's top (the flag stands where it is put; Page Up/Down raise it). -->
   <String key="NewHeight.Label">杆高</String>
@@ -470,7 +475,7 @@
 
   <String key="Group.Flags">旗帜</String>
   <String key="FreezeWhenPaused.Label">暂停时冻结旗帜</String>
-  <String key="FreezeDesigning.Label">设计时冻结旗帜</String>
+  <String key="FreezeDesigning.Label">创建或编辑时冻结旗帜</String>
   <String key="RainWetness.Label">雨中湿润</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->
@@ -503,6 +508,7 @@
   <String key="CrowdLoopsTold.Label">已提示过为何密集放置的新旗帜用循环</String>
   <String key="VariedWind.Label">多种尺度的阵风与涡流</String>
   <String key="PanelFolded.Label">面板中折叠的分组</String>
+  <String key="PoleFolded.Label">旗杆窗口中折叠的部分</String>
 
   <String key="Group.Diagnostics">诊断</String>
   <String key="DetailedLogging.Label">详细日志</String>

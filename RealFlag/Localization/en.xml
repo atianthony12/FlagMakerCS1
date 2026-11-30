@@ -93,7 +93,6 @@
   <!-- ==================== The in-game panel (F6) ==================== -->
 
   <String key="Tab.Existing">Flags</String>
-  <String key="Tab.Presets">Presets</String>
   <String key="Tab.Settings">Settings</String>
   <!-- The window "+ New flag" opens, beside the panel. -->
   <String key="Tab.New">New flag</String>
@@ -246,30 +245,34 @@
   <String key="NewHoles.Label">Holes</String>
   <String key="SelHoles.Label">Holes</String>
 
-  <!-- The New flag window's placement presets: each sets how the flag hangs, its pole and its size. -->
+  <!-- The Preset row (New flag window, and the selected flag's): each preset sets how the flag hangs, its pole and its size. -->
   <String key="NewPreset.Label">Preset</String>
+  <String key="SelPreset.Label">Preset</String>
   <String key="Preset.Default">With pole</String>
   <String key="Preset.Wall">Hanging on wall</String>
   <String key="Preset.Banner">Banner</String>
-  <String key="Preset.Custom">Custom</String>
-  <!-- The button beside the dropdown, to the panel's Presets tab. -->
-  <String key="Presets.EditTip">Save your own presets</String>
-
-  <!-- The panel's Presets tab: the presets, a name, Save / Rename / Delete. -->
-  <String key="Presets.BuiltIn">built-in</String>
-  <String key="Presets.BuiltInTip">Comes with the mod. Locked.</String>
-  <String key="Presets.Now">New flag now: {0}</String>
-  <String key="Presets.Locked">Built-in presets can't be changed.</String>
-  <String key="Presets.Name">Name</String>
-  <String key="Presets.NameTip">Name to save under.</String>
-  <String key="Presets.Save">Save</String>
-  <String key="Presets.SaveTip">Saves New flag's pole, hoist, size.</String>
-  <String key="Presets.Rename">Rename</String>
-  <String key="Presets.RenameTip">Renames the one picked.</String>
-  <String key="Presets.Delete">Delete</String>
-  <String key="Presets.DeleteTip">Deletes the one named.</String>
-  <String key="Presets.OpenTip">Opens the New flag window.</String>
-  <String key="Presets.ReplaceConfirm">Replace the preset "{0}" with New flag's settings?</String>
+  <!-- In the dropdown: one of the player's presets, changed since (its name is {0}); a setup in no preset. -->
+  <String key="Preset.NotSaved">{0} (not saved)</String>
+  <String key="Preset.Unsaved">(unsaved preset)</String>
+  <!-- The three buttons beside the dropdown: Save, Save as, Delete. Built-in presets can't be changed. -->
+  <String key="Preset.SaveTo">Save changes to this preset</String>
+  <String key="Preset.SaveNew">Save as a new preset</String>
+  <String key="Preset.Delete">Delete this preset</String>
+  <String key="Preset.CantSave">Built-in presets can't be saved</String>
+  <String key="Preset.CantDelete">Built-in presets can't be deleted</String>
+  <!-- Save greyed over "(unsaved preset)" made from no preset at all. -->
+  <String key="Preset.UseSaveAs">Use Save as for a new preset</String>
+  <!-- The row's reset icon: back to the preset the changes were made on. -->
+  <String key="Preset.ResetTip">Undo changes to this preset</String>
+  <!-- Save as: the dropdown becomes a name field. -->
+  <String key="Preset.Naming">Pick a name then press Enter</String>
+  <String key="Preset.NameTaken">That name is taken.</String>
+  <String key="Preset.NameBuiltIn">That name is built in.</String>
+  <!-- Picking a preset when the setup now isn't saved: {0} the player's preset, {1} the one picked. -->
+  <String key="Preset.Confirm.Discard">Your changes to "{0}" aren't saved.\n\nPick "{1}" anyway? They'll be lost. To keep them, click No and press Save or Save as first.</String>
+  <String key="Preset.Confirm.Replace">This setup isn't saved as a preset.\n\nPick "{0}" anyway? It'll be replaced. To keep it, click No and press Save as first.</String>
+  <!-- The reset icon: {0} the preset the changes were made on. -->
+  <String key="Preset.Confirm.Revert">Undo your changes to "{0}"?\n\nThey aren't saved and will be lost.</String>
   <String key="Presets.DeleteConfirm">Delete the preset "{0}"? Flags placed with it stay as they are.</String>
   <String key="Presets.SaveFailed">Couldn't write the presets. Nothing changed.</String>
 
@@ -284,8 +287,13 @@
   <!-- A pole that stands: its style, its height (meters), its ropes. -->
   <String key="PoleButton.Tall">Flagpole: {0}, {1} m, ropes: {2}</String>
   <String key="PoleButton.Tilted">, tilted {0}° / {1}°</String>
-  <String key="Tab.PoleNew">New flag's pole</String>
-  <String key="Tab.PoleExisting">Selected flag's pole</String>
+  <String key="Tab.PoleNew">Flagpole</String>
+  <String key="Tab.PoleExisting">Flagpole</String>
+  <!-- The Flagpole popup's sections (its Wear and tear is Group.Wear's). -->
+  <String key="Group.Pole">Pole</String>
+  <String key="Group.PoleLook">Colors and finish</String>
+  <String key="Group.Ropes">Ropes</String>
+  <String key="Group.Block">Concrete block</String>
 
   <String key="NewPole.Label">Flagpole</String>
   <String key="SelPole.Label">Flagpole</String>
@@ -377,10 +385,12 @@
   <String key="NewSnapping.Label">Snapping</String>
   <String key="NewSnapWalls.Label">Snap to walls</String>
   <String key="NewSnapEdges.Label">Snap to edges</String>
-  <String key="NewBackPlate.Label">Back plate</String>
+  <String key="NewBackPlate.Label">Keep off walls</String>
+  <String key="NewBackPlate.Tooltip">Adds an invisible wall behind the flag so it doesn't clip a building</String>
 
   <String key="NewRotation.Label">Rotation</String>
-  <String key="SelBackPlate.Label">Back plate</String>
+  <String key="SelBackPlate.Label">Keep off walls</String>
+  <String key="SelBackPlate.Tooltip">Adds an invisible wall behind the flag so it doesn't clip a building</String>
 
   <!-- A standing pole's height, its foot to the flag's top (the flag stands where it is put; Page Up/Down raise it). -->
   <String key="NewHeight.Label">Pole height</String>
@@ -489,7 +499,7 @@
 
   <String key="Group.Flags">Flags</String>
   <String key="FreezeWhenPaused.Label">Freeze flags when paused</String>
-  <String key="FreezeDesigning.Label">Freeze flags when designing</String>
+  <String key="FreezeDesigning.Label">Freeze flags when creating or editing</String>
   <String key="RainWetness.Label">Wet in the rain</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->
@@ -523,6 +533,7 @@
   <String key="CrowdLoopsTold.Label">Told why crowds of new flags are placed as Loop</String>
   <String key="VariedWind.Label">Gusts and eddies of several sizes</String>
   <String key="PanelFolded.Label">The panel's folded groups</String>
+  <String key="PoleFolded.Label">The Flagpole window's folded sections</String>
 
   <String key="Group.Diagnostics">Diagnostics</String>
   <String key="DetailedLogging.Label">Detailed logging</String>

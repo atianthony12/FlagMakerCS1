@@ -156,6 +156,23 @@ namespace RealFlag
         };
 
         /// <summary>
+        /// The Flagpole popup's sections folded away (the author, 2026-11-30: "Options here are
+        /// overwhelming. Maybe we can section them"): a bit a section, by <see cref="PoleFoldGroups"/>.
+        /// A setting of its own, not more bits of <see cref="PanelFolded"/>: a FlagMaker.xml written
+        /// before has that one, and would open every section; this one takes its default there. Kept
+        /// in the file, no row; Reset all folds them as at first.
+        /// </summary>
+        public static IntSetting PoleFolded { get; private set; }
+
+        /// <summary>
+        /// The Flagpole popup's sections, by their bit in <see cref="PoleFolded"/> (append only):
+        /// Pole, Colors and finish, Ropes, Concrete block, and its Wear and tear -- "PoleWear", NOT
+        /// "Wear": the New flag window's Wear and tear folds on its own (the author's bug report on
+        /// the replica, 2026-11-30: opening one opened the other).
+        /// </summary>
+        public static readonly string[] PoleFoldGroups = { "Pole", "PoleLook", "Ropes", "Block", "PoleWear" };
+
+        /// <summary>
         /// The overall Quality (UI.QualityPreset: Low .. Ultra, or Custom), DERIVED from the cloth
         /// detail, self-collision, shared motion and buildings as drawn -- never in the file;
         /// choosing a level sets those four.
@@ -457,6 +474,9 @@ namespace RealFlag
             /// </summary>
             public const int PanelFolded = 16 | 64 | 128 | 1024 | 2048 | 8192;
 
+            /// <summary>The Flagpole popup at first: Pole open, the rest folded (the replica, 2026-11-30). Bits by PoleFoldGroups: PoleLook 2, Ropes 4, Block 8, PoleWear 16.</summary>
+            public const int PoleFolded = 2 | 4 | 8 | 16;
+
             // ---- the wind ----
             /// <summary>The game's wind, until the player sets their own.</summary>
             public const bool WindFromGame = true;
@@ -646,6 +666,7 @@ namespace RealFlag
                 CrowdLoopsTold = new BoolSetting("CrowdLoopsTold", Defaults.CrowdLoopsTold);
                 VariedWind = new BoolSetting("VariedWind", Defaults.VariedWind);
                 PanelFolded = new IntSetting("PanelFolded", Defaults.PanelFolded);
+                PoleFolded = new IntSetting("PoleFolded", Defaults.PoleFolded);
                 Quality = new IntSetting("Quality", UI.QualityPreset.High, true);
 
                 WindFromGame = new BoolSetting("WindFromGame", Defaults.WindFromGame);

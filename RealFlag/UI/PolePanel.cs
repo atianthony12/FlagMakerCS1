@@ -127,6 +127,7 @@ namespace RealFlag.UI
             _frame.Title.textScale = 1f;
 
             _rows = new RowSet(this, _ui);
+            _rows.Relaid = Relayout; // a section folded or opened (2026-11-30): the popup as tall as its rows
             _create = AddPage();
             _createHeight = _rows.BuildRows(_create, PanelPage.PoleNew, 0f);
             _existing = AddPage();

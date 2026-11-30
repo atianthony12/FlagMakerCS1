@@ -308,6 +308,23 @@ namespace RealFlag.Flags
         }
 
         /// <summary>
+        /// A placement preset written over the selected flag's settings (the Preset row, 2026-11-30:
+        /// its hoist, pole, holds and size; never its design): the flag takes them as the rows would
+        /// give them one by one -- its design, then its pole's height (a pole that stands keeps its
+        /// foot) -- as ONE undo step, closed before and after so it joins no slider's step.
+        /// </summary>
+        public static void ApplyPlacement()
+        {
+            if (_loading || !HasSelection)
+                return;
+
+            FlagUndo.End();
+            ApplyDesign();
+            ApplyPoleHeight();
+            FlagUndo.End();
+        }
+
+        /// <summary>
         /// The gizmo moved or turned the selected flag: its prop moved and turned (on the
         /// simulation thread, as the panel's own sliders do), its tilt and lean into its spec, and
         /// the tab's controls showing the new values at once. Tilted or leaning, it stands again
