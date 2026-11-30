@@ -53,7 +53,7 @@ namespace RealFlag.UI
         private const int DropRows = 10;
 
         /// <summary>The lock between the Width and Height sliders (Row.Locked): the room it takes before them, its size.</summary>
-        private const float LockRoom = 30f, LockSize = 22f, LockIcon = 14f, LockTick = 7f;
+        private const float LockRoom = 30f, LockSize = 22f, LockIcon = 14f;
 
         /// <summary>An IconButtons row's buttons: their height, the gap between them, the icon's size.</summary>
         private const float IconButtonHeight = 28f, IconButtonGap = 6f, IconButtonIcon = 16f;
@@ -223,7 +223,6 @@ namespace RealFlag.UI
             /// <summary>A slider's lock (Row.Lock): its button, its icon, and whether it shows locked (-1: not yet shown).</summary>
             public UIButton Lock;
             public UISprite LockIcon;
-            public readonly List<UIComponent> LockLines = new List<UIComponent>();
             public int LockShown = -1;
 
             /// <summary>An IconButtons row's buttons, each greyed on its own (Row.Buttons).</summary>
@@ -641,8 +640,6 @@ namespace RealFlag.UI
                             control.LockShown = locked;
                             control.LockIcon.spriteName = locked == 1 ? "icon-lock" : "icon-lock-open";
                             control.LockIcon.opacity = locked == 1 ? 1f : 0.55f;
-                            foreach (UIComponent line in control.LockLines)
-                                line.opacity = locked == 1 ? 0.4f : 0.12f;
                         }
                     }
 
@@ -1244,26 +1241,21 @@ namespace RealFlag.UI
 
         /// <summary>
         /// The lock between the Width and Height sliders (Row.Lock, 2026-11-30; the author: "a
-        /// Lock/Unlock icon next to the width/height sliders like how Figma does it"): an icon in the
-        /// room left before the sliders (Row.Locked), on the line between this row and the next, a
-        /// thin bracket from it to each slider -- the icon alone, no button box, the hover square the
-        /// rows' reset icons have (the author, 2026-11-30, of the first build's lit box: "looks a bit
-        /// awkward"). Closed and bright while the sides go together, open and dim otherwise. A click
+        /// Lock/Unlock icon next to the width/height sliders like how Figma does it"): an icon right
+        /// after the Width row's name -- no button box, the hover square the rows' reset icons have.
+        /// (Between the two rows it looked wrong in game: a lit box, "looks a bit awkward", then a
+        /// bracket whose bars drew as dots; his pick of four designs, 2026-11-30: beside Width's
+        /// name.) Closed and bright while the sides go together, open and dim otherwise. A click
         /// flips the setting, saved at once as a switch is.
         /// </summary>
         private void AddLock(UIPanel page, Row row, float y, float x, Control control)
         {
+            // Right after the Width row's name, on its middle (the author's pick, 2026-11-30, after
+            // the icon between the two rows looked wrong in game twice): the names' column has the
+            // lock's room (Row.Locked), so it never reaches the slider.
             float rowHeight = _ui.RowHeight;
-            float middle = x + Mathf.Round(0.5f * LockSize);
-            float top = y + rowHeight - Mathf.Round(0.5f * LockSize);
-
-            // The bracket: down from the Width row's middle to the icon, on from it to the Height
-            // row's middle, a short tick toward each slider; a gap of 3 px round the icon.
-            float upper = y + Mathf.Round(0.5f * rowHeight), lower = y + Mathf.Round(1.5f * rowHeight);
-            AddLockLine(page, control, new Vector3(middle - 1f, upper), new Vector2(2f, top - 3f - upper));
-            AddLockLine(page, control, new Vector3(middle - 1f, top + LockSize + 3f), new Vector2(2f, lower - (top + LockSize + 3f) + 2f));
-            AddLockLine(page, control, new Vector3(middle - 1f, upper), new Vector2(LockTick, 2f));
-            AddLockLine(page, control, new Vector3(middle - 1f, lower), new Vector2(LockTick, 2f));
+            float top = y + Mathf.Round(0.5f * (rowHeight - LockSize));
+            x = Mathf.Min(Mathf.Ceil(_ui.NameWidth(row.Label)) + 2f, x + LockRoom - LockSize - 4f);
 
             // The rows' reset icon's button (the library's: no box, a soft square on hover), its glyph the lock.
             UIButton button = _ui.AddReset(page, y, row.LockTip != null ? Localization.Get(row.LockTip) : null);
@@ -1302,23 +1294,6 @@ namespace RealFlag.UI
 
             control.Lock = button;
             control.Parts.Add(button);
-        }
-
-        /// <summary>A piece of the lock's bracket: a thin white bar (the library's pill), not in the pointer's way. None without the library's sheet.</summary>
-        private static void AddLockLine(UIPanel page, Control control, Vector3 at, Vector2 size)
-        {
-            UITextureAtlas ours = ModsLibCS1.UI.Atlas.Ours;
-            if (ours == null || ours[Builder.ScrollSprite] == null || size.x < 1f || size.y < 1f)
-                return;
-
-            UISlicedSprite line = page.AddUIComponent<UISlicedSprite>();
-            line.atlas = ours;
-            line.spriteName = Builder.ScrollSprite;
-            line.color = new Color32(255, 255, 255, 255);
-            line.size = size;
-            line.relativePosition = at;
-            line.isInteractive = false;
-            control.LockLines.Add(line);
         }
 
         /// <summary>A button that shows a name (a country's, a picture's) from its left, in the row's text size.</summary>
