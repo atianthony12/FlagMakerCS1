@@ -22,6 +22,10 @@ development). On the Steam Workshop:
   its pole and its size, never its design) as a preset of your own, save your changes into it, or
   delete it. Your presets show in the dropdown after the three built-in ones, which can't be
   changed. They are kept in `FlagMaker\Presets.xml`, for every city.
+- **A fill color for your pictures' see-through parts** (the Image window): pick **Color** under
+  **Transparency** and the see-through parts show a color of your choice. It starts as the picture's
+  most common color; change it with the color picker, or take one from the picture with the
+  eyedropper.
 - **The selected flag has a Preset row too**, the same as the New flag window's: a preset sets the
   flag's hang, pole and size in one undo step, never its design.
 
@@ -34,6 +38,7 @@ development). On the Steam Workshop:
   **Delete** sit beside the dropdown. Picking another preset asks first when your setup isn't saved.
 - **The Flagpole window** is in folding sections (Pole, Colors and finish, Ropes, Concrete block,
   Wear and tear), and its title is just **Flagpole**. The block's wear is under Wear and tear.
+- **The Image window**: "See-through parts" is now **Transparency**, and "Show flag" is now **Color**.
 - **Back plate** is now **Keep off walls**, with a tooltip saying what it does.
 - **Lock width and height** is a lock button between the Width and Height sliders.
 - **Cut depth** shows only for a shape that has a cut.

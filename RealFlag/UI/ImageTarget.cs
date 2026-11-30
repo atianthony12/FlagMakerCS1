@@ -186,13 +186,53 @@ namespace RealFlag.UI
             Apply();
         }
 
+        private Row _fillRow;
+
+        /// <summary>
+        /// The fill colour as a row, for the colour picker the Image window's Fill color swatch
+        /// opens: Colour1 -- what the see-through parts show under Color (FlagMesh's "through"),
+        /// unused otherwise while a picture is on the flag -- under the texts ImageFill.*.
+        /// </summary>
+        public Row FillRow
+        {
+            get
+            {
+                if (_fillRow == null)
+                {
+                    _fillRow = new Row
+                    {
+                        Kind = RowKind.Colour,
+                        Panel = Page,
+                        Int = Colour1,
+                        DefaultInt = Settings.Defaults.Colour1,
+                        TextId = "ImageFill",
+                        AfterChange = Changed,
+                        Enabled = Enabled,
+                    };
+                }
+
+                return _fillRow;
+            }
+        }
+
+        /// <summary>The fill colour set (the picture's own most common colour, or one the eyedropper took); <paramref name="how"/> for the log.</summary>
+        public void SetFill(uint rgb, string how)
+        {
+            if ((uint)Colour1.value == rgb)
+                return;
+
+            Colour1.value = (int)rgb;
+            Log.Msg("flags: " + Whose() + " image's fill color " + FlagColours.Hex(rgb) + " (" + how + ")");
+            Apply();
+        }
+
         public void SetAlpha(int alpha)
         {
             if (Alpha.value == alpha || !FlagImageAlpha.IsKnown(alpha))
                 return;
 
             Alpha.value = alpha;
-            Log.Msg("flags: " + Whose() + " image's see-through parts " + (alpha == FlagImageAlpha.Through ? "show the flag" : "cut out"));
+            Log.Msg("flags: " + Whose() + " image's see-through parts " + (alpha == FlagImageAlpha.Through ? "show the fill color" : "cut out"));
             Apply();
         }
 

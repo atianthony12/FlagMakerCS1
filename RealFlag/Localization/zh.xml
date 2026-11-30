@@ -434,9 +434,12 @@
   <String key="Image.Turn">旋转 90°</String>
   <String key="Image.Shape">匹配其形状：{0}</String>
   <String key="Image.ShapeNone">匹配其形状</String>
-  <String key="Image.SeeThrough">透明部分</String>
+  <String key="Image.SeeThrough">透明</String>
   <String key="Image.Cut">抠出</String>
-  <String key="Image.Through">显示旗帜</String>
+  <String key="Image.Through">颜色</String>
+  <String key="ImageFill.Label">填充颜色</String>
+  <String key="ImageFill.Dropper">从图片取色</String>
+  <String key="ImageFill.Picking">点击图片取色。</String>
 
   <!-- The Settings tab: the wind, the game's unless the player sets their own. -->
   <String key="Group.Wind">风</String>

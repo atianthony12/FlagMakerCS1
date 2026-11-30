@@ -458,9 +458,13 @@
   <String key="Image.Turn">Turn 90°</String>
   <String key="Image.Shape">Match its shape: {0}</String>
   <String key="Image.ShapeNone">Match its shape</String>
-  <String key="Image.SeeThrough">See-through parts</String>
+  <String key="Image.SeeThrough">Transparency</String>
   <String key="Image.Cut">Cut out</String>
-  <String key="Image.Through">Show flag</String>
+  <String key="Image.Through">Color</String>
+  <!-- Under Color: the fill color the see-through parts show (a swatch opening the color picker), the eyedropper beside it, and the line over the picture while it is armed. -->
+  <String key="ImageFill.Label">Fill color</String>
+  <String key="ImageFill.Dropper">Pick from the picture</String>
+  <String key="ImageFill.Picking">Click the picture to pick a color.</String>
 
   <!-- The Settings tab: the wind, the game's unless the player sets their own. -->
   <String key="Group.Wind">Wind</String>

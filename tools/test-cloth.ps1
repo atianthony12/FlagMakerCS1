@@ -4198,6 +4198,60 @@ public static class ClothTests
         return plain + "," + outside + "," + turned + "," + round + "," + oneX.ToString("F2", Inv) + "," + twoX.ToString("F2", Inv);
     }
 
+    /// <summary>
+    /// The Image window's fill colour from the picture (PictureColour.Dominant): a picture half
+    /// see-through white, a third of the rest blue, two thirds green in two close shades -- the
+    /// green's average wins, the see-through white never counts; nothing but see-through: none.
+    /// The eyedropper (FlagCropView.ColourAt): the crop view's quarters picture, red at the
+    /// frame's top left, blue there turned a quarter; nothing off the picture (zoomed out) nor
+    /// on a see-through pixel.
+    /// </summary>
+    public static string PictureColours()
+    {
+        int pw = 60, ph = 40;
+        var pic = new UnityEngine.Color32[pw * ph];
+        for (int row = 0; row < ph; row++)
+        {
+            for (int x = 0; x < pw; x++)
+                pic[row * pw + x] = x < 10 ? new UnityEngine.Color32(0, 0, 255, 255)
+                                  : x < 30 ? new UnityEngine.Color32(0, (byte)(row % 2 == 0 ? 200 : 206), 0, 255)
+                                  : new UnityEngine.Color32(255, 255, 255, 0);
+        }
+
+        uint rgb;
+        bool found = PictureColour.Dominant(pic, pw, ph, out rgb);
+        string dominant = found ? rgb.ToString("X6") : "none";
+        var clear = new UnityEngine.Color32[pw * ph];
+        uint none;
+        bool clearFound = PictureColour.Dominant(clear, pw, ph, out none);
+
+        var quarters = new UnityEngine.Color32[pw * ph];
+        for (int row = 0; row < ph; row++)
+        {
+            int yTop = ph - 1 - row;
+            for (int x = 0; x < pw; x++)
+                quarters[row * pw + x] = yTop < ph / 2 ? (x < pw / 2 ? new UnityEngine.Color32(255, 0, 0, 255) : new UnityEngine.Color32(0, 255, 0, 255))
+                                                       : (x < pw / 2 ? new UnityEngine.Color32(0, 0, 255, 255) : new UnityEngine.Color32(255, 255, 0, 255));
+        }
+
+        float ww, wh;
+        FlagCrop.Window(40f / 60f, pw, ph, 1f, out ww, out wh);
+        uint a, b, c, d;
+        bool plain = FlagCropView.ColourAt(quarters, pw, ph, 0, ww, wh, 0.5f, 0.5f, 0.25f, 0.25f, out a);
+        int tw, th;
+        FlagCrop.TurnedSize(pw, ph, 1, out tw, out th);
+        FlagCrop.Window(40f / 60f, tw, th, 1f, out ww, out wh);
+        bool turned = FlagCropView.ColourAt(quarters, pw, ph, 1, ww, wh, 0.5f, 0.5f, 0.1f, 0.1f, out b);
+        FlagCrop.Window(40f / 60f, pw, ph, 0.25f, out ww, out wh);
+        bool off = FlagCropView.ColourAt(quarters, pw, ph, 0, ww, wh, 0.5f, 0.5f, 0.02f, 0.02f, out c);
+        for (int i = 0; i < quarters.Length; i++)
+            quarters[i].a = 0;
+        FlagCrop.Window(40f / 60f, pw, ph, 1f, out ww, out wh);
+        bool hole = FlagCropView.ColourAt(quarters, pw, ph, 0, ww, wh, 0.5f, 0.5f, 0.25f, 0.25f, out d);
+
+        return dominant + "|" + clearFound + "|" + (plain ? a.ToString("X6") : "none") + " " + (turned ? b.ToString("X6") : "none") + "|" + off + " " + hole;
+    }
+
     /// <summary>A view's pixel by its place from the top left.</summary>
     static UnityEngine.Color32 At(UnityEngine.Color32[] view, int vw, int vh, int x, int yTop)
     {
@@ -7215,6 +7269,8 @@ $fl = [ClothTests]::Fill() -split ","
 Check "see-through pixels take their visible neighbours' colours (Gortler et al.'s pull-push), their alpha kept; nothing to do without them" ($fl[0] -eq "True" -and $fl[1] -eq "True" -and $fl[2] -eq "True" -and $fl[3] -eq "True") ("half red: " + $fl[1] + "; among blue and green: " + $fl[2] + "; opaque or all hidden, untouched: " + $fl[3] + "; 2048 x 2048 half hidden in " + $fl[4] + " ms in .NET")
 $cv = [ClothTests]::CropView() -split ","
 Check "the crop view: the picture's quarters in their places, turned a quarter clockwise too; the dark and the frame's line round it; the flag's colour round a picture zoomed out" ($cv[0] -eq "rgby" -and $cv[1] -eq "True" -and $cv[2] -eq "bryg" -and $cv[3] -eq "True") ($cv[0] + " / " + $cv[2] + ", outside " + $cv[1] + ", zoomed out " + $cv[3] + "; drawn in " + $cv[4] + " ms at 296 x 176, " + $cv[5] + " ms at twice that, in .NET")
+$pc = [ClothTests]::PictureColours()
+Check "the Image window's fill from the picture: its most common colour, see-through pixels skipped, close shades averaged; the eyedropper's colour under the pointer, turned too, none off the picture or on a see-through pixel" ($pc -eq "00CB00|False|FF0000 0000FF|False False") $pc
 $pv = [ClothTests]::PatternView() -split ","
 Check "the Pattern window's picture: every pattern's colours where FlagPattern.cginc puts them, edges blended, hoisted from the top the same flag with its axes swapped, the dark round its frame" ($pv[0] -eq "" -and (N $pv[1]) -ge 1 -and (N $pv[1]) -le 3 -and $pv[2] -eq "True" -and $pv[3] -eq "True") ("wrong: [" + $pv[0] + "], " + $pv[1] + " pixel(s) of blended edge, swapped " + $pv[2] + ", framed " + $pv[3] + "; drawn in " + $pv[4] + " ms at 316 x 124, " + $pv[5] + " ms at twice that, in .NET")
 $sf = [ClothTests]::SavedFile()

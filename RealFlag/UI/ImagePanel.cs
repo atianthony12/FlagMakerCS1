@@ -36,6 +36,10 @@ namespace RealFlag.UI
         private const float FrameMargin = 18f;
         private const float ScanInterval = 1f;
 
+        /// <summary>The names column of the Transparency and Fill color rows ("Transparency" is 114 UI units at the panel's size), and the eyedropper's width.</summary>
+        private const float NameWidth = 116f;
+        private const float DropperWidth = 28f;
+
         /// <summary>What is left of the picture outside the flag's frame.</summary>
         private const float Dim = 0.35f;
 
@@ -64,6 +68,15 @@ namespace RealFlag.UI
         private UIButton _fill, _whole, _turn, _shape, _cut, _through;
         private readonly List<UIComponent> _cropParts = new List<UIComponent>();
         private readonly List<UIComponent> _alphaParts = new List<UIComponent>();
+
+        // Under Color: the fill color's row (shown only then), and Done under it or in its place.
+        private UILabel _fillName;
+        private UIButton _fillSwatch, _dropper, _done;
+        private float _fillY;
+        private bool _fillShown = true;
+
+        /// <summary>The eyedropper is armed: a click on the crop view takes the picture's colour there into the fill, not a drag.</summary>
+        private bool _dropping;
 
         /// <summary>The names the list shows, in order; "" stands for none.</summary>
         private readonly List<string> _shown = new List<string>();
@@ -287,37 +300,75 @@ namespace RealFlag.UI
             _cropParts.Add(_shape);
             y += 34f;
 
-            // What its see-through parts do.
-            _seeThrough = _ui.AddName(this, Localization.Get("Image.SeeThrough"), new Vector3(Margin, y + 4f), 108f);
-            float half = (Inner - 112f - 6f) * 0.5f;
-            _cut = _ui.AddButton(this, Localization.Get("Image.Cut"), new Vector2(half, 26f), new Vector3(Margin + 112f, y));
+            // What its see-through parts do: cut out, or the fill color shows (the author, 2026-11-30:
+            // "Transparency", on one line; "Show flag" became "Color").
+            float left = Margin + NameWidth + 2f;
+            _seeThrough = _ui.AddName(this, Localization.Get("Image.SeeThrough"), new Vector3(Margin, y + 4f), NameWidth);
+            float half = (Inner - NameWidth - 2f - 6f) * 0.5f;
+            _cut = _ui.AddButton(this, Localization.Get("Image.Cut"), new Vector2(half, 26f), new Vector3(left, y));
             _cut.eventClick += (component, e) =>
             {
                 if (_target != null && _alphaEnabled)
                     _target.SetAlpha(FlagImageAlpha.Cut);
             };
-            _through = _ui.AddButton(this, Localization.Get("Image.Through"), new Vector2(half, 26f), new Vector3(Margin + 112f + half + 6f, y));
+            _through = _ui.AddButton(this, Localization.Get("Image.Through"), new Vector2(half, 26f), new Vector3(left + half + 6f, y));
             _through.eventClick += (component, e) =>
             {
-                if (_target != null && _alphaEnabled)
-                    _target.SetAlpha(FlagImageAlpha.Through);
+                if (_target == null || !_alphaEnabled || _target.Alpha.value == FlagImageAlpha.Through)
+                    return;
+
+                // The fill starts as the picture's own most common colour (the author: "by default,
+                // Color picks the most prevalent color in the image"); the player's to change after.
+                _target.SetAlpha(FlagImageAlpha.Through);
+                AutoFill();
             };
             _alphaParts.Add(_seeThrough);
             _alphaParts.Add(_cut);
             _alphaParts.Add(_through);
             y += 34f;
 
-            UIButton done = _ui.AddButton(this, Localization.Get("Picker.Done"), new Vector2(Inner, 28f), new Vector3(Margin, y));
-            done.eventClick += (component, e) => Hide();
-            y += 38f;
+            // Under Color: the fill color -- its swatch opens the colour picker (the author: "let's
+            // add a color picker because right now the color is just a blue"), the eyedropper takes
+            // one from the picture ("so the user can pick a color from their uploaded image").
+            _fillY = y;
+            _fillName = _ui.AddName(this, Localization.Get("ImageFill.Label"), new Vector3(Margin, y + 4f), NameWidth);
+            _fillSwatch = FlagWidgets.AddSwatch(this, new Vector2(Inner - NameWidth - 2f - DropperWidth - 6f, 22f), new Vector3(left, y + 2f), 0xFFFFFFu);
+            _fillSwatch.eventClick += (component, e) =>
+            {
+                if (_target == null || !_alphaEnabled)
+                    return;
+                SetDropping(false);
+                ColourPicker.Toggle(_target.FillRow, this);
+            };
+            _dropper = _ui.AddButton(this, string.Empty, new Vector2(DropperWidth, 26f), new Vector3(Margin + Inner - DropperWidth, y));
+            _dropper.canFocus = false;
+            // Its one tooltip (the window has none since 2026-11-11): an icon alone says too little.
+            _dropper.tooltip = Localization.Get("ImageFill.Dropper");
+            if (FlagWidgets.HasIcon("icon-pipette"))
+                FlagWidgets.AddIcon(_dropper, "icon-pipette", new Vector3(6f, 5f), 16f);
+            _dropper.eventClick += (component, e) =>
+            {
+                if (_target != null && _alphaEnabled && _cropEnabled)
+                    SetDropping(!_dropping);
+            };
+            _alphaParts.Add(_fillName);
+            _alphaParts.Add(_fillSwatch);
+            _alphaParts.Add(_dropper);
 
-            height = y;
+            _done = _ui.AddButton(this, Localization.Get("Picker.Done"), new Vector2(Inner, 28f), new Vector3(Margin, y));
+            _done.eventClick += (component, e) => Hide();
+            ShowFill(false);
             _built = true;
 
             eventVisibilityChanged += (component, visible) =>
             {
-                if (!visible)
-                    EndDrag();
+                if (visible)
+                    return;
+
+                EndDrag();
+                SetDropping(false);
+                if (_target != null && ColourPicker.Editing == _target.FillRow)
+                    ColourPicker.Close();
             };
 
             eventKeyDown += (component, p) =>
@@ -325,15 +376,99 @@ namespace RealFlag.UI
                 if (p.used || p.keycode != KeyCode.Escape)
                     return;
 
+                // The eyedropper given up first, then the window.
                 p.Use();
-                Hide();
+                if (_dropping)
+                    SetDropping(false);
+                else
+                    Hide();
             };
+        }
+
+        /// <summary>The Fill color row shown (Color picked) or not, Done under it or in its place, the window as tall as that.</summary>
+        private void ShowFill(bool shown)
+        {
+            if (shown == _fillShown)
+                return;
+
+            _fillShown = shown;
+            _fillName.isVisible = shown;
+            _fillSwatch.isVisible = shown;
+            _dropper.isVisible = shown;
+            float y = _fillY + (shown ? 34f : 0f);
+            _done.relativePosition = new Vector3(Margin, y);
+            height = y + 38f;
+        }
+
+        /// <summary>The eyedropper armed or not: lit, and the line over the view saying what a click does.</summary>
+        private void SetDropping(bool on)
+        {
+            if (_dropper == null)
+                return;
+
+            if (on != _dropping)
+                Log.Msg("flags: image window: the eyedropper " + (on ? "armed" : "put down"));
+            _dropping = on;
+            PanelLook.SetLit(_ui, _dropper, on);
+            _dragHint.text = Localization.Get(on ? "ImageFill.Picking" : "Image.Drag");
+        }
+
+        /// <summary>
+        /// Under Color, the fill set to the picture's most common colour (PictureColour, on the
+        /// panel's copy of it): when Color is picked, or another picture with see-through parts is.
+        /// </summary>
+        private void AutoFill()
+        {
+            if (_target == null || _target.Alpha.value != FlagImageAlpha.Through)
+                return;
+
+            string name = _target.Name;
+            FlagImageFolder.Entry entry = name.Length > 0 ? FlagImageFolder.Find(name) : null;
+            if (entry != null && entry.Readable && !entry.Alpha)
+                return; // nothing see-through: the fill never shows (and is the pattern's Color 1)
+
+            Texture2D preview = name.Length > 0 ? FlagImages.UserPreview(name) : null;
+            Color32[] pixels = PixelsOf(preview);
+            uint rgb;
+            if (pixels != null && PictureColour.Dominant(pixels, preview.width, preview.height, out rgb))
+                _target.SetFill(rgb, "the picture's most common color");
+        }
+
+        /// <summary>The eyedropper's click on the crop view: the picture's colour under it, into the fill; the eyedropper put down. A see-through spot or off the picture takes nothing.</summary>
+        private void PickColour(UIMouseEventParameter p)
+        {
+            Vector2 at;
+            string name = _target.Name;
+            Texture2D preview = name.Length > 0 ? FlagImages.UserPreview(name) : null;
+            Color32[] pixels = PixelsOf(preview);
+            if (pixels == null || !Local(p, out at))
+                return;
+
+            float seen = _target.Seen, fx, fy, fw, fh;
+            Frame(seen, out fx, out fy, out fw, out fh);
+            int turn = _target.Turn.value & 3, tw, th;
+            FlagCrop.TurnedSize(preview.width, preview.height, turn, out tw, out th);
+            float ww, wh;
+            FlagCrop.Window(seen, tw, th, FlagCrop.ClampZoom(_target.Zoom.value), out ww, out wh);
+            float cx = FlagCrop.ClampCentre(_target.X.value, ww), cy = FlagCrop.ClampCentre(_target.Y.value, wh);
+
+            uint rgb;
+            if (!FlagCropView.ColourAt(pixels, preview.width, preview.height, turn, ww, wh, cx, cy, (at.x - fx) / fw, (at.y - fy) / fh, out rgb))
+                return;
+
+            SetDropping(false);
+            _target.SetFill(rgb, "taken with the eyedropper");
         }
 
         private void Edit(ImageTarget target, UIComponent beside)
         {
             if (_target != target)
+            {
                 _viewKey = null;
+                SetDropping(false);
+                if (_target != null && ColourPicker.Editing == _target.FillRow)
+                    ColourPicker.Close();
+            }
 
             _target = target;
             _beside = beside;
@@ -542,7 +677,13 @@ namespace RealFlag.UI
 
             try
             {
+                string before = _target.Name;
                 _target.Pick(_shown[at]);
+                SetDropping(false);
+
+                // Another picture under Color: the fill its most common colour again.
+                if (_target.Name.Length > 0 && !string.Equals(before, _target.Name, StringComparison.OrdinalIgnoreCase))
+                    AutoFill();
             }
             catch (Exception e)
             {
@@ -596,8 +737,13 @@ namespace RealFlag.UI
 
             int shape = _target.PictureShape();
             _shape.text = shape > 0 ? Localization.Get("Image.Shape", FlagProportion.Name(shape)) : Localization.Get("Image.ShapeNone");
+            bool through = _target.Alpha.value == FlagImageAlpha.Through;
             PanelLook.SetLit(_ui, _cut, _target.Alpha.value == FlagImageAlpha.Cut);
-            PanelLook.SetLit(_ui, _through, _target.Alpha.value == FlagImageAlpha.Through);
+            PanelLook.SetLit(_ui, _through, through);
+            ShowFill(through);
+            FlagWidgets.SetSwatch(_fillSwatch, (uint)_target.Colour1.value);
+            if (_dropping && (!through || !alpha))
+                SetDropping(false);
 
             Draw(_dragging || _quickUntil > 0f);
         }
@@ -772,6 +918,14 @@ namespace RealFlag.UI
         {
             if (_target == null || !_cropEnabled || !p.buttons.IsFlagSet(UIMouseButton.Left))
                 return;
+
+            // The eyedropper armed: the click picks a colour, nothing moves.
+            if (_dropping)
+            {
+                PickColour(p);
+                p.Use();
+                return;
+            }
 
             Vector2 at;
             if (!Local(p, out at))

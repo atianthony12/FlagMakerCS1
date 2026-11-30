@@ -447,9 +447,12 @@
   <String key="Image.Turn">Tourner de 90°</String>
   <String key="Image.Shape">Prendre sa forme : {0}</String>
   <String key="Image.ShapeNone">Prendre sa forme</String>
-  <String key="Image.SeeThrough">Parties transparentes</String>
+  <String key="Image.SeeThrough">Transparence</String>
   <String key="Image.Cut">Découper</String>
-  <String key="Image.Through">Afficher</String>
+  <String key="Image.Through">Couleur</String>
+  <String key="ImageFill.Label">Couleur de fond</String>
+  <String key="ImageFill.Dropper">Prendre dans l'image</String>
+  <String key="ImageFill.Picking">Cliquez sur l'image pour prendre une couleur.</String>
 
   <!-- The Settings tab: the wind, the game's unless the player sets their own. -->
   <String key="Group.Wind">Vent</String>

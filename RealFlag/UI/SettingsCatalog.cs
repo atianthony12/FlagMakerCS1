@@ -301,11 +301,17 @@ namespace RealFlag.UI
             }
         }
 
+        /// <summary>
+        /// The texts' key when not the setting's name: the Image window's Fill color row works on
+        /// Colour1 (ImageTarget.FillRow), its colour picker titled "Fill color", not "Color 1".
+        /// </summary>
+        public string TextId;
+
         // ---- the texts, in the game's language ------------------------------------------------
 
         public string Label
         {
-            get { return Localization.Get(Name + ".Label"); }
+            get { return Localization.Get((TextId ?? Name) + ".Label"); }
         }
 
         /// <summary>
@@ -316,7 +322,7 @@ namespace RealFlag.UI
         /// </summary>
         public string Tooltip
         {
-            get { return Localization.HasEnglish(Name + ".Tooltip") ? Localization.Get(Name + ".Tooltip") : null; }
+            get { return Localization.HasEnglish((TextId ?? Name) + ".Tooltip") ? Localization.Get((TextId ?? Name) + ".Tooltip") : null; }
         }
 
         public string Label2

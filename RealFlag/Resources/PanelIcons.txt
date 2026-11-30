@@ -15,3 +15,4 @@ icon-lock 55 55 24 24 0 0 0 0
 icon-lock-open 82 55 24 24 0 0 0 0
 icon-copy 1 82 24 24 0 0 0 0
 icon-locate-fixed 28 82 24 24 0 0 0 0
+icon-pipette 55 82 24 24 0 0 0 0

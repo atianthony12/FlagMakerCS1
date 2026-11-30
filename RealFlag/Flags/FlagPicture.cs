@@ -694,6 +694,63 @@ namespace RealFlag.Flags
     }
 
     /// <summary>
+    /// The colour a picture shows most (the Image window's fill colour, set when Color is picked:
+    /// the author, 2026-11-30, "by default, Color picks the most prevalent color in the image"):
+    /// at most <see cref="Samples"/> x <see cref="Samples"/> of its pixels, see-through ones (alpha
+    /// under half) skipped, grouped by the top 4 bits of each channel; the biggest group's average.
+    /// PURE. About 4,000 pixels: well under a millisecond, once per picture picked.
+    /// </summary>
+    public static class PictureColour
+    {
+        public const int Samples = 64;
+
+        /// <param name="picture">The pixels, rows from the bottom (Texture2D.GetPixels32).</param>
+        /// <returns>False with no picture or nothing but see-through pixels.</returns>
+        public static bool Dominant(Color32[] picture, int pw, int ph, out uint rgb)
+        {
+            rgb = 0u;
+            if (picture == null || pw <= 0 || ph <= 0 || picture.Length < pw * ph)
+                return false;
+
+            var counts = new int[4096];
+            var sums = new long[4096 * 3];
+            int nx = Math.Min(pw, Samples), ny = Math.Min(ph, Samples);
+            for (int j = 0; j < ny; j++)
+            {
+                int row = Math.Min(ph - 1, (int)((j + 0.5f) * ph / ny));
+                for (int i = 0; i < nx; i++)
+                {
+                    int col = Math.Min(pw - 1, (int)((i + 0.5f) * pw / nx));
+                    Color32 p = picture[row * pw + col];
+                    if (p.a < 128)
+                        continue;
+
+                    int k = (p.r >> 4) << 8 | (p.g >> 4) << 4 | (p.b >> 4);
+                    counts[k]++;
+                    sums[3 * k] += p.r;
+                    sums[3 * k + 1] += p.g;
+                    sums[3 * k + 2] += p.b;
+                }
+            }
+
+            int best = -1;
+            for (int k = 0; k < counts.Length; k++)
+            {
+                if (counts[k] > 0 && (best < 0 || counts[k] > counts[best]))
+                    best = k;
+            }
+
+            if (best < 0)
+                return false;
+
+            long n = counts[best];
+            uint r = (uint)((sums[3 * best] + n / 2) / n), g = (uint)((sums[3 * best + 1] + n / 2) / n), b = (uint)((sums[3 * best + 2] + n / 2) / n);
+            rgb = r << 16 | g << 8 | b;
+            return true;
+        }
+    }
+
+    /// <summary>
     /// The Image window's crop view, drawn into its pixels: the flag's frame (its shape as seen)
     /// with the picture as the flag shows it, the rest of the picture dimmed round it -- what is cut
     /// off -- the flag's own colour where the frame has no picture, dark round everything, the
@@ -773,6 +830,35 @@ namespace RealFlag.Flags
                 Put(view, vw, vh, x0, y, edge);
                 Put(view, vw, vh, x1, y, edge);
             }
+        }
+
+        /// <summary>
+        /// The picture's colour at a point of the view (the Image window's eyedropper): the point
+        /// <paramref name="sx"/>, <paramref name="sy"/> as a share of the frame from its top left
+        /// (outside it too, where the dimmed picture shows), the window and turn as
+        /// <see cref="Render"/> takes them; the nearest pixel as the file has it. False off the
+        /// picture or on a see-through pixel (alpha under half: a hole or the fill in the view).
+        /// </summary>
+        public static bool ColourAt(Color32[] picture, int pw, int ph, int turn, float ww, float wh, float cx, float cy, float sx, float sy, out uint rgb)
+        {
+            rgb = 0u;
+            if (picture == null || pw <= 0 || ph <= 0 || picture.Length < pw * ph)
+                return false;
+
+            float tx = cx + (sx - 0.5f) * ww, ty = cy + (sy - 0.5f) * wh;
+            if (tx < 0f || tx > 1f || ty < 0f || ty > 1f)
+                return false;
+
+            float ux, uy;
+            FlagCrop.Unturn(turn, tx, ty, out ux, out uy);
+            int x = Math.Max(0, Math.Min(pw - 1, (int)(ux * pw)));
+            int yTop = Math.Max(0, Math.Min(ph - 1, (int)(uy * ph)));
+            Color32 p = picture[(ph - 1 - yTop) * pw + x];
+            if (p.a < 128)
+                return false;
+
+            rgb = (uint)(p.r << 16 | p.g << 8 | p.b);
+            return true;
         }
 
         /// <summary>A pixel set by its place from the view's top.</summary>
