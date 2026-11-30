@@ -122,7 +122,7 @@ spectra), the "Charlie" sheen, crowd
 animation's time offsets (shared motion), dynamic resolution scaling (the load), video textures'
 seam and the vertex animation texture (flags that play a loop), the FNV-1a hash (the loops kept
 on disk), Worley's cellular texture (a cloth's holes, a galvanized pole's zinc crystals) -- listed with
-full references in `LICENSE` and `README.md`. The implementations were written for this mod.
+full references in `LICENSE`. The implementations were written for this mod.
 
 One exception, a few lines: the hash functions of `UnityProject/Assets/RealFlag/FlagWear.cginc`
 (`RFHash11`, `RFHash12`, `RFHash42`) and `FlagPole.shader` (`RFPoleHash`), compiled into the
