@@ -22,8 +22,8 @@ colors or your own pictures, on a flagpole or hanging on its own.
 (it needs [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2040656402)). Without
 Steam, unzip a [release](../../releases) into `%LOCALAPPDATA%\Colossal Order\Cities_Skylines\Addons\Mods\`.
 Use one copy only. In a city, **F6** opens the panel: click **+ New flag**, pick a design and click
-on the map (right-click turns it, Page Up / Page Down raise it, Esc stops). Click a placed flag to
-change it or move it with its gizmo, and Ctrl+Z undoes.
+on the map (right-click turns it, Page Up / Page Down raise it, Esc stops). The new flag is then
+selected: change it or move it with its gizmo (click any placed flag to do the same), and Ctrl+Z undoes.
 
 ## Features
 

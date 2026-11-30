@@ -7,8 +7,9 @@ namespace RealFlag.UI
     /// <summary>
     /// The New flag window, beside the panel: the next flag -- its design, its pole, which way it
     /// points, how high its top stands -- opened by the Flags tab's "+ New flag" button. While it
-    /// is open the flag follows the cursor, the real cloth blowing, and each click places one
-    /// (FlagTool's PLACE); closed, or Esc, and it goes, the tool with it. The author: "Let's remove
+    /// is open the flag follows the cursor, the real cloth blowing, and a click places it
+    /// (FlagTool's PLACE): the window then closes and the new flag is selected (FlagTool.AwaitPlaced;
+    /// the author, 2026-11-30); closed, or Esc, and it goes, the tool with it. The author: "Let's remove
     /// the Create New tab. Rather, by default we'll show the existing flags, and a plus button
     /// somewhere to add new flag. The options for the new flag will be in a new window, and if the
     /// window is closed or the user presses Esc it goes away."

@@ -27,6 +27,8 @@ development). On the Steam Workshop:
 
 ### Changed
 
+- **Placing a flag selects it**: the New flag window closes and the flag you just placed is
+  selected, ready to change or move. Click **+ New flag** again for the next one.
 - **The Preset row**: no more **Custom** entry. Change a preset of yours and it shows "(not saved)"
   after its name; change a built-in one and it shows **(unsaved preset)**. **Save**, **Save as** and
   **Delete** sit beside the dropdown. Picking another preset asks first when your setup isn't saved.

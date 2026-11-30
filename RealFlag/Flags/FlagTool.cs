@@ -152,6 +152,25 @@ namespace RealFlag.Flags
         /// <summary>Placing: the new flag raised (or, less than 0, lowered) whole off the surface it stands on, metres.</summary>
         private float _lift;
 
+        // Placing: a click placed a flag and it is awaited (the author, 2026-11-30: "When a new flag
+        // is placed, the new flag modal should close, and the newly placed flag should be
+        // selected"). FlagProps.Create answers on the simulation thread (_placedAnswer = the
+        // click's token, _placedProp its prop, under _placedLock); once the renderer has the flag
+        // the New flag window closes and the flag is selected (AwaitPlaced). Meanwhile the ghost
+        // stays where it was placed and clicks do nothing; not seen in PlacedWait, placing goes on.
+        private bool _awaitingPlaced;
+        private int _placedToken;
+        private float _placedUntil;
+        private Vector3 _placedAnchor;
+        private float _placedAngle;
+        private FlagSpec _placedSpec;
+        private readonly object _placedLock = new object();
+        private int _placedAnswer;
+        private uint _placedProp;
+
+        /// <summary>A placed flag the renderer has not shown in this long is given up on (placing goes on), seconds.</summary>
+        private const float PlacedWait = 3f;
+
         // Picking: the selected flag the keys move, and where they have sent it -- its own while
         // the keys work and a moment after: the prop moves on the simulation thread, a frame or
         // two behind, and the keys step on every GUI event, several a frame.
@@ -212,6 +231,7 @@ namespace RealFlag.Flags
                     FlagUndo.End();
                     tool._gizmo.Cancel();
                     tool._rightDown = false;
+                    tool._awaitingPlaced = false;
                     tool.EndRaise();
                     tool._lift = 0f;
                     tool._snapTurn = 0f;
@@ -334,6 +354,7 @@ namespace RealFlag.Flags
             _mouseRayValid = false;
             _hitValid = false;
             _rightDown = false;
+            _awaitingPlaced = false;
             Hovered = 0;
             EndRaise();
 
@@ -1131,6 +1152,9 @@ namespace RealFlag.Flags
             if (CurrentMode == Mode.Place)
             {
                 Hovered = 0;
+                if (AwaitPlaced())
+                    return;
+
                 ResetLiftKey(false);
                 bool turning = UpdateTurn();
                 EdgeSnap snap;
@@ -1296,6 +1320,10 @@ namespace RealFlag.Flags
             if (m_toolController.IsInsideUI || e.type != EventType.MouseDown)
                 return;
 
+            // A flag just placed is on its way: nothing more placed or turned until it is selected.
+            if (CurrentMode == Mode.Place && _awaitingPlaced)
+                return;
+
             if (e.button == 1)
             {
                 // Placing, it turns the new flag, as the game's props turn; picking, it steps back.
@@ -1349,9 +1377,23 @@ namespace RealFlag.Flags
             string where = !Snapping ? ", on the ground: Snapping off" : !onEdge ? "" : snap.Wall ? ", on a wall" : ", on a roof's edge";
             float lift = _lift;
 
+            // Awaited: once the renderer has it, the New flag window closes on it, selected (AwaitPlaced).
+            int token = ++_placedToken;
+            _awaitingPlaced = true;
+            _placedUntil = Time.realtimeSinceStartup + PlacedWait;
+            _placedAnchor = anchor;
+            _placedAngle = angle;
+            _placedSpec = spec;
+
             // Placed through FlagUndo: Ctrl+Z takes it away again, Ctrl+Y puts it back as placed.
             FlagUndo.Place(anchor, angle, spec, prop =>
             {
+                lock (_placedLock)
+                {
+                    _placedAnswer = token;
+                    _placedProp = prop;
+                }
+
                 if (prop == 0)
                     Log.Warn("flags: the flag was not placed (the city has as many props as it can hold)");
                 else
@@ -1360,6 +1402,61 @@ namespace RealFlag.Flags
                             (Mathf.Abs(lift) > 1e-4f ? ", " + (lift > 0f ? "raised " : "lowered ") + Mathf.Abs(lift).ToString("0.###") + " m off it" : "") +
                             where + "), " + (angle * Mathf.Rad2Deg).ToString("F0") + " deg: " + spec.Describe());
             });
+        }
+
+        /// <summary>
+        /// Placing, every frame: a flag just placed is awaited. Once the renderer has it, the New
+        /// flag window closes (putting the tool away, the panel back) and the flag is selected (the
+        /// tool out again, picking; the Flags tab on it). Until then the ghost stays where it was
+        /// placed. Not placed (the city full: said) or not seen in <see cref="PlacedWait"/>: placing
+        /// goes on. True while this frame's placing is taken (nothing else to do).
+        /// </summary>
+        private bool AwaitPlaced()
+        {
+            if (!_awaitingPlaced)
+                return false;
+
+            int answer;
+            uint prop;
+            lock (_placedLock)
+            {
+                answer = _placedAnswer;
+                prop = _placedProp;
+            }
+
+            FlagRenderer r = FlagRenderer.Instance;
+            if (answer == _placedToken)
+            {
+                if (prop == 0)
+                {
+                    _awaitingPlaced = false;
+                    return false;
+                }
+
+                FlagEntry entry;
+                if (r != null && r.TryGet(prop, out entry))
+                {
+                    _awaitingPlaced = false;
+                    Log.Msg("flags: flag #" + prop + " placed: the New flag window closes and it is selected");
+                    UI.NewFlagPanel.Close();
+                    FlagEditor.Select(prop);
+                    UI.FlagsPanel.ShowExisting();
+                    return true;
+                }
+            }
+
+            if (Time.realtimeSinceStartup > _placedUntil)
+            {
+                _awaitingPlaced = false;
+                Log.Warn("flags: " + (answer == _placedToken ? "flag #" + prop : "the placed flag") + " was not seen in " +
+                         PlacedWait.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) +
+                         " s: the New flag window stays open, placing");
+                return false;
+            }
+
+            if (r != null)
+                r.SetGhost(_placedAnchor, _placedAngle, _placedSpec);
+            return true;
         }
 
         public override void RenderOverlay(RenderManager.CameraInfo cameraInfo)
@@ -1374,6 +1471,10 @@ namespace RealFlag.Flags
                         _gizmo.Draw();
                     return;
                 }
+
+                // A flag just placed is awaited: no ring following the pointer.
+                if (_awaitingPlaced)
+                    return;
 
                 Vector3 hit;
                 EdgeSnap snap;
