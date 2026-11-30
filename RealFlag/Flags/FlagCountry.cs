@@ -60,8 +60,9 @@ namespace RealFlag.Flags
                 if (line.Length == 0 || line[0] == '#' || cut <= 0 || cut == line.Length - 1)
                     continue;
 
+                // A merged code finds the flag it flies: never let its name be that flag's.
                 FlagCountry flag = FlagCountries.Find(line.Substring(0, cut));
-                if (flag == null || _names.ContainsKey(flag.Code))
+                if (flag == null || flag.Code != FlagCountries.Normalise(line.Substring(0, cut)) || _names.ContainsKey(flag.Code))
                     continue;
 
                 string name = line.Substring(cut + 1).Trim();
@@ -104,7 +105,9 @@ namespace RealFlag.Flags
     /// <remarks>
     /// A flag's country is kept by its CODE (FlagSpec.Country, the save, FlagMaker.xml); a
     /// number is only this session's handle for it (a setting's value: 1 + its place in the
-    /// table, 0 for none), so the table may grow and reorder between versions.
+    /// table, 0 for none), so the table may grow and reorder between versions. A code taken out
+    /// of the table stays in Merged, read as the flag it flies; the save keeps the code it had
+    /// until the flag's design is next changed.
     /// </remarks>
     public static partial class FlagCountries
     {
@@ -125,7 +128,10 @@ namespace RealFlag.Flags
             return number >= 1 && number <= Table.Length ? Table[number - 1] : null;
         }
 
-        /// <summary>The number of the flag with this code; 0 for none, or a code this version does not have.</summary>
+        /// <summary>
+        /// The number of the flag with this code; 0 for none, or a code this version does not have.
+        /// A merged code (Merged: "um", "bv", "sj", "mf", each once a second copy of another flag) gives the flag it flies.
+        /// </summary>
         public static int NumberOf(string code)
         {
             if (string.IsNullOrEmpty(code))
@@ -133,9 +139,15 @@ namespace RealFlag.Flags
 
             if (_byCode == null)
             {
-                var map = new Dictionary<string, int>(Table.Length);
+                var map = new Dictionary<string, int>(Table.Length + Merged.Length / 2);
                 for (int i = 0; i < Table.Length; i++)
                     map[Table[i].Code] = i + 1;
+                for (int i = 0; i + 1 < Merged.Length; i += 2)
+                {
+                    int to;
+                    if (!map.ContainsKey(Merged[i]) && map.TryGetValue(Merged[i + 1], out to))
+                        map[Merged[i]] = to;
+                }
                 _byCode = map;
             }
 

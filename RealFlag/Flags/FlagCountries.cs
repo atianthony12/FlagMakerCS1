@@ -41,7 +41,6 @@ namespace RealFlag.Flags
             new FlagCountry("br", "Brazil", 700, "br"),
             new FlagCountry("bs", "Bahamas", 500, "bs"),
             new FlagCountry("bt", "Bhutan", 667, "bt"),
-            new FlagCountry("bv", "Bouvet Island", 727, "no"),
             new FlagCountry("bw", "Botswana", 667, "bw"),
             new FlagCountry("by", "Belarus", 500, "by"),
             new FlagCountry("bz", "Belize", 600, "bz"),
@@ -153,7 +152,6 @@ namespace RealFlag.Flags
             new FlagCountry("mc", "Monaco", 800, "mc"),
             new FlagCountry("md", "Moldova", 500, "md"),
             new FlagCountry("me", "Montenegro", 500, "me"),
-            new FlagCountry("mf", "Saint Martin", 667, "fr"),
             new FlagCountry("mg", "Madagascar", 667, "mg"),
             new FlagCountry("mh", "Marshall Islands", 527, "mh"),
             new FlagCountry("mk", "North Macedonia", 500, "mk"),
@@ -213,7 +211,6 @@ namespace RealFlag.Flags
             new FlagCountry("sg", "Singapore", 667, "sg"),
             new FlagCountry("sh", "Saint Helena, Ascension and Tristan da Cunha", 500, "sh"),
             new FlagCountry("si", "Slovenia", 500, "si"),
-            new FlagCountry("sj", "Svalbard and Jan Mayen", 727, "no"),
             new FlagCountry("sk", "Slovakia", 667, "sk"),
             new FlagCountry("sl", "Sierra Leone", 667, "sl"),
             new FlagCountry("sm", "San Marino", 750, "sm"),
@@ -244,7 +241,6 @@ namespace RealFlag.Flags
             new FlagCountry("tz", "Tanzania", 667, "tz"),
             new FlagCountry("ua", "Ukraine", 667, "ua"),
             new FlagCountry("ug", "Uganda", 667, "ug"),
-            new FlagCountry("um", "United States Minor Outlying Islands", 527, "us"),
             new FlagCountry("un", "United Nations", 667, "un"),
             new FlagCountry("us", "United States", 527, "us"),
             new FlagCountry("uy", "Uruguay", 667, "uy"),
@@ -264,6 +260,15 @@ namespace RealFlag.Flags
             new FlagCountry("za", "South Africa", 667, "za"),
             new FlagCountry("zm", "Zambia", 667, "zm"),
             new FlagCountry("zw", "Zimbabwe", 500, "zw"),
+        };
+
+        /// <summary>Codes left out of the table, each followed by the code a flag saved with it is read as (it flies that flag).</summary>
+        private static readonly string[] Merged =
+        {
+            "um", "us",
+            "bv", "no",
+            "sj", "no",
+            "mf", "fr",
         };
     }
 }

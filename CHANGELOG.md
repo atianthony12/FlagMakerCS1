@@ -45,6 +45,9 @@ development). On the Steam Workshop:
 - **Lock width and height** is a lock icon beside the Width slider's name.
 - **Cut depth** shows only for a shape that has a cut.
 - The selected flag's **Go to**, **Copy** and **Delete** are smaller, in one row, with icons.
+- **No more duplicate flags among the countries**: United States Minor Outlying Islands, Bouvet
+  Island, Svalbard and Jan Mayen and Saint Martin are gone, each another country's flag a second
+  time. A flag that had one is now that country's: the United States, Norway or France.
 
 ## 1.0.0 — 2026-11-27
 

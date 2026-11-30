@@ -10,11 +10,16 @@
 # be used freely without restriction" (flagpedia.net/terms); they are drawn from Wikimedia
 # Commons' vector files. Credited in LICENSE and README.md all the same.
 #
-# A flag two codes share (Norway's for Svalbard and Bouvet Island, say) is stored once: the
-# table points both codes at one image. The proportion (height / length x 1000, what
-# FlagSpec.Proportion holds) is read from the 640 px image's own size, which Flagpedia draws
-# at each flag's official proportions (the United States 10:19, Qatar 11:28, Nepal taller than
-# long).
+# Each image is stored once, under its owner's code. The proportion (height / length x 1000,
+# what FlagSpec.Proportion holds) is read from the 640 px image's own size, which Flagpedia
+# draws at each flag's official proportions (the United States 10:19, Qatar 11:28, Nepal taller
+# than long).
+#
+# A code in $merged is left out of the table: it flies another code's flag, the same image byte
+# for byte, and only doubled it in the picker (Svalbard and Bouvet Island fly Norway's). The
+# table lists it in Merged, so a flag saved with it is drawn, named and picked as that other
+# code's. The script says so when a merged code's image stops matching, or when a code in the
+# table shares another's image without being merged.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\fetch-flags.ps1
 #
@@ -39,6 +44,14 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 
 $codesJson = $utf8.GetString($web.DownloadData("https://flagcdn.com/en/codes.json"))
 $codes = $codesJson | ConvertFrom-Json
+
+# Left out of the table, each read as the code it names (the author, 2026-11-30: "two identical
+# US flags ... if some players already selected it, just fall back to the US", then "merge them
+# if they're the same flag"). Append only: a saved flag may carry any code that was ever in the
+# table, so a code stays here even if Flagpedia drops it or gives it a flag of its own.
+$merged = [ordered]@{ "um" = "us"; "bv" = "no"; "sj" = "no"; "mf" = "fr" }
+
+# The merged codes are fetched too, only to check they still fly their flag.
 $entries = @()
 foreach ($p in $codes.PSObject.Properties) {
     if ($p.Name -like "us-*") { continue }
@@ -68,14 +81,24 @@ foreach ($e in $entries) {
 # share it: the country's own, not its territories' (Norway, not Bouvet Island).
 $imageOf = @{}
 foreach ($group in ($fetched | Group-Object Hash)) {
-    $owner = $group.Group | Sort-Object { $_.Name.Length }, Code | Select-Object -First 1
+    # A merged code never owns an image: it is not in the table.
+    $owners = @($group.Group | Where-Object { -not $merged.Contains($_.Code) })
+    if ($owners.Count -eq 0) { $owners = @($group.Group) }
+    $owner = $owners | Sort-Object { $_.Name.Length }, Code | Select-Object -First 1
     foreach ($f in $group.Group) { $imageOf[$f.Code] = $owner.Code }
+}
+
+foreach ($k in $merged.Keys) {
+    if (-not $imageOf.ContainsKey($k)) { Write-Warning "merged code '$k' is no longer served (kept in Merged)"; continue }
+    if ($imageOf[$k] -ne $imageOf[$merged[$k]]) { Write-Warning "merged code '$k' no longer flies '$($merged[$k])''s flag: decide whether it goes back in the table" }
 }
 
 $rows = @()
 $stored = 0; $bytes = 0
 foreach ($f in $fetched) {
+    if ($merged.Contains($f.Code)) { continue }
     $image = $imageOf[$f.Code]
+    if ($image -ne $f.Code) { Write-Warning "'$($f.Code)' flies '$image''s flag: add it to `$merged?" }
     if ($image -eq $f.Code) {
         [IO.File]::WriteAllBytes((Join-Path $flagsDir "$image.png"), $f.Big)
         [IO.File]::WriteAllBytes((Join-Path $smallDir "$image.png"), $f.Small)
@@ -110,6 +133,15 @@ $sb = New-Object Text.StringBuilder
 foreach ($r in $rows) {
     $name = $r.Name.Replace("\", "\\").Replace('"', '\"')
     [void]$sb.AppendLine(('            new FlagCountry("{0}", "{1}", {2}, "{3}"),' -f $r.Code, $name, $r.Proportion, $r.Image))
+}
+[void]$sb.AppendLine("        };")
+[void]$sb.AppendLine("")
+[void]$sb.AppendLine("        /// <summary>Codes left out of the table, each followed by the code a flag saved with it is read as (it flies that flag).</summary>")
+[void]$sb.AppendLine("        private static readonly string[] Merged =")
+[void]$sb.AppendLine("        {")
+foreach ($k in $merged.Keys) {
+    if (-not ($rows | Where-Object { $_.Code -eq $merged[$k] })) { throw "merged code '$k' names '$($merged[$k])', not in the table" }
+    [void]$sb.AppendLine(('            "{0}", "{1}",' -f $k, $merged[$k]))
 }
 [void]$sb.AppendLine("        };")
 [void]$sb.AppendLine("    }")

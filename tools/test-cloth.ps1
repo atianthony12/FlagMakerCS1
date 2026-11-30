@@ -2103,11 +2103,15 @@ public static class ClothTests
             if (c != null && FlagCountries.NumberOf(c.Code.ToUpperInvariant()) != i) lookups = false;
         }
         bool none = FlagCountries.At(0) == null && FlagCountries.NumberOf("") == 0 && FlagCountries.NumberOf("xx") == 0;
+        // Codes flying another's flag (2026-11-30: a second entry in the picker) are out of the table, each read as the flag it flies.
+        bool merged = FlagCountries.NumberOf("UM") == FlagCountries.NumberOf("us") && FlagCountries.Find("um").Code == "us" &&
+                      FlagCountries.Find("bv").Code == "no" && FlagCountries.Find("sj").Code == "no" && FlagCountries.Find("mf").Code == "fr";
+        foreach (FlagCountry c in FlagCountries.ByName) if (c.Code == "um" || c.Code == "bv" || c.Code == "sj" || c.Code == "mf" || c.Image != c.Code) merged = false;
         string found = First("ivory") + " " + First("united k") + " " + First("gb-sct") + " " + First("C" + (char)0xF4 + "te") + " " + First("cote") + " " + First("sao tome");
         bool sorted = true;
         FlagCountry[] byName = FlagCountries.ByName;
         for (int i = 1; i < byName.Length; i++) if (string.CompareOrdinal(byName[i - 1].Folded, byName[i].Folded) > 0) sorted = false;
-        return n + "," + codes + "," + proportions + "," + lookups + "," + none + "," + sorted + "|" + found + "|" +
+        return n + "," + codes + "," + proportions + "," + lookups + "," + none + "," + sorted + "," + merged + "|" + found + "|" +
                FlagCountries.Find("np").Proportion + " " + FlagCountries.Find("qa").Proportion + " " + FlagCountries.Find("ch").Proportion + " " +
                FlagCountries.Find("sj").Image + " " + FlagProportion.Name(FlagCountries.Find("qa").Proportion) + " " + FlagProportion.Name(667);
     }
@@ -2131,13 +2135,15 @@ public static class ClothTests
         // By their codes: PowerShell 5.1 reads this file as ANSI, so a literal one arrives mangled.
         string swiss = U(0x745E, 0x58EB), korea = U(0x5927, 0x97E9, 0x6C11, 0x56FD);
         var names = new FlagCountryNames("# a comment\r\nfr=France\r\nde=Allemagne\nzz=Nowhere\nde=Twice\nes=\nch=" + swiss + "\nkr=" + korea
-            + "\nci=C" + U(0xF4) + "te d" + U(0x2019) + "Ivoire\nnl=" + U(0xCE) + "les\n");
+            + "\nci=C" + U(0xF4) + "te d" + U(0x2019) + "Ivoire\nnl=" + U(0xCE) + "les\num=Elsewhere\n");
         FlagCountry france = FlagCountries.Find("fr"), germany = FlagCountries.Find("de"), spain = FlagCountries.Find("es");
+        // A merged code's line ("um", the US flag) never names the flag it flies.
+        bool usKept = names.Of(FlagCountries.Find("us")) == "United States";
         return names.Order.Length + " " + names.Order[0].Code + " " + names.Order[1].Code + " " + names.Order[6].Code
             + " " + names.Of(germany) + " " + names.Of(spain) + " " + (names.Of(france) == "France")
             + " " + FirstIn(names, "allemagne") + " " + FirstIn(names, "germany") + " " + FirstIn(names, "de")
             + " " + FirstIn(names, "cote d'iv") + " " + FirstIn(names, "iles")
-            + " " + FirstIn(names, U(0x745E)) + " " + FirstIn(names, U(0x97E9)) + " " + (FirstIn(names, U(0x7F8E)) == "-");
+            + " " + FirstIn(names, U(0x745E)) + " " + FirstIn(names, U(0x97E9)) + " " + (FirstIn(names, U(0x7F8E)) == "-") + " " + usKept;
     }
 
     static string U(params int[] codes)
@@ -7281,11 +7287,11 @@ Check "width and height as seen: linked, the whole flag; unlinked, a side (the o
 
 $ct = [ClothTests]::Countries() -split "\|"
 $ctf = $ct[0] -split ","
-Check "the countries: 256, codes unique, proportions in range, found both ways" ($ctf[0] -eq "256" -and $ctf[1] -eq "True" -and $ctf[2] -eq "True" -and $ctf[3] -eq "True" -and $ctf[4] -eq "True" -and $ctf[5] -eq "True") ($ct[0])
+Check "the countries: 252, codes unique, proportions in range, found both ways; one code a flag, the merged ones (um, bv, sj, mf) read as the flag they fly" ($ctf[0] -eq "252" -and $ctf[1] -eq "True" -and $ctf[2] -eq "True" -and $ctf[3] -eq "True" -and $ctf[4] -eq "True" -and $ctf[5] -eq "True" -and $ctf[6] -eq "True") ($ct[0])
 Check "the search: words of the name, accents aside, or the code" ($ct[1] -eq "ci gb gb-sct ci ci st") $ct[1]
-Check "their own proportions: Nepal taller than long, Qatar 11:28, Switzerland square; Svalbard flies Norway's" ($ct[2] -eq "1219 392 1000 no 1:2.55 2:3") $ct[2]
+Check "their own proportions: Nepal taller than long, Qatar 11:28, Switzerland square; Svalbard read as Norway" ($ct[2] -eq "1219 392 1000 no 1:2.55 2:3") $ct[2]
 $names = [ClothTests]::LocalNames()
-Check "a language's names: its order first, a flag it lacks after them in English, found by either name or the code, Chinese anywhere in a name" ($names -eq "256 fr de af Allemagne Spain True de de de ci nl ch kr True") $names
+Check "a language's names: its order first, a flag it lacks after them in English, found by either name or the code, Chinese anywhere in a name; a merged code's line names nothing" ($names -eq "252 fr de af Allemagne Spain True de de de ci nl ch kr True True") $names
 $img = [ClothTests]::Images($asm.GetManifestResourceNames()) -split ","
 Check "every flag's image and thumbnail are in the DLL" ($img[1] -eq "0") ($img[0] + " images, " + $img[1] + " missing")
 Check "a spec from a save or a paste is pulled into range" ([ClothTests]::Sanitise() -eq "5,30.0,667,1.0,#123456,True") ([ClothTests]::Sanitise())
