@@ -1,6 +1,3 @@
-[h1]Version 1.0.1: your own presets and a fill color for pictures[/h1]
-Save your own flag setups as presets, and fill your pictures' see-through parts with one color. Check the Change Notes to see all the changes.
-
 Fully animated and customizable flags. Supports custom images (with cropping and adjusting), comes with all UN countries' flags, and a simple pattern creator.
 
 [hr][/hr]

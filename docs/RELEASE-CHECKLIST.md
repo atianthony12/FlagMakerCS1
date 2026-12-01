@@ -33,16 +33,20 @@ one program at a time). It never builds under a running game, dry run or not: th
 Without `-DryRun` it copies the five files into the subscribed Workshop folder, reads them back,
 and parks the local copy (`$workshopId` in the script is set: 3846794625).
 
-## Open for 1.0.1 (as of 2026-12-01)
+## 1.0.1 (released 2026-12-01)
 
-- Released on GitHub on 2026-12-01 and pulled the same hour for one or two fixes: the release and
-  the tag `v1.0.1` are deleted, 1.0.0 is Latest again. `Mod.Version` is 1.0.1 already, the change
-  note and the description's banner are written; `CHANGELOG.md` is back to `— unreleased`: dated
-  again when the build is final, and the change note gets any fix.
-- That run of release.ps1 passed every step (Metal 55 programs, AMD 275 on five chips with no
-  spills, Dynamic Resolution 0.0114 / 0.0030 / 0 on D3D11 and OpenGL Core). It staged build
-  1.0.1.19087 in the subscribed folder, which still holds it; the next real run copies over it.
-  The local copy is back in `Addons\Mods\RealFlag` (two copies load if the Workshop item is enabled).
+- release.ps1 passed every step (Metal 55 programs, AMD 275 on five chips with no spills, Dynamic
+  Resolution 0.0114 / 0.0030 / 0 on D3D11 and OpenGL Core) and staged build 1.0.1.24813, which
+  loaded in a city with no warning before the upload.
+- Workshop update 12:30 UTC: Steam's GetPublishedFileDetails gives 7,779,820 bytes (the five files),
+  public, one item; the change note is on the item's change notes page; the subscribed folder is
+  byte-identical to the GitHub zip after the sync. The item's description kept its text, with no
+  version banner: the author's call 2026-12-01, "we no longer add the version banner in the
+  description" (the banner taken out of `Workshop/Description.bbcode.txt` too).
+- Tag `v1.0.1` (annotated, 08364d8) and the GitHub release (`FlagMaker-1.0.1.zip`), Latest. An
+  earlier GitHub release of 1.0.1 (build 1.0.1.19087) was pulled the same day for two fixes.
+- The local copy is parked at `Cities_Skylines\RealFlag-dev-parked`; a deploy makes
+  `Addons\Mods\RealFlag` again (two copies load while the Workshop item is enabled).
 
 ## Where each piece lives
 
@@ -52,7 +56,7 @@ and parks the local copy (`$workshopId` in the script is set: 3846794625).
 | Mod description in Content Manager | `Mod.Description` in `RealFlag/Localization/en.xml` | "Fully animated, customizable flags" |
 | Button icon | `RealFlag/Resources/FlagIcon.png` | Embedded; 72 × 72, white on clear, drawn from `FlagIcon.lucide.txt` by `ModsLibCS1\tools\make-button-icon.ps1` |
 | Workshop title | On the item: **Flag Maker** | The Update panel pre-fills it from Steam. (The first upload's Share panel pre-filled the folder's name, `RealFlag`.) |
-| Workshop description | `Workshop/Description.bbcode.txt`, pasted into the panel | BBCode, not Markdown. Steam caps it at 8000 characters, counting each line break twice and each apostrophe as `&#39;` (5): `tools\bbcode-preview.html` previews and counts it Steam's way, release.ps1 checks it. Every release: the version banner on top, and Features gains a new feature's NAME |
+| Workshop description | `Workshop/Description.bbcode.txt`, pasted into the panel | BBCode, not Markdown. Steam caps it at 8000 characters, counting each line break twice and each apostrophe as `&#39;` (5): `tools\bbcode-preview.html` previews and counts it Steam's way, release.ps1 checks it. No version banner (the author, 2026-12-01: "we no longer add the version banner in the description"); Features gains a new feature's NAME |
 | Change note | `Workshop/ChangeNotes/<version>.bbcode.txt` | Pasted into the same panel. The author's fixed shape: `[h1]Version X.Y.Z[/h1]`, then New / Fixed / Changed / Removed lists, only those that apply; concise |
 | Preview image | `Workshop/PreviewImage.png` | 512 × 512 PNG, under 1 MB. An update keeps the item's image unless a new one is dropped into the new STAGING folder. A copy in the mod folder is never used as the preview |
 | Screenshots | The item's Steam page, *Add/Edit images* (masters in `Workshop/Screenshots/`, seven) | 1920 × 1080 or larger, 16:9, each under 1 MB (JPEG ~90) |
@@ -157,7 +161,7 @@ release.ps1 copies the release build's files into it and reads them back.
 
 ## 5. Text
 
-- [ ] `Workshop/Description.bbcode.txt`: the new version's banner on top; Features gains the NAME
+- [ ] `Workshop/Description.bbcode.txt`: NO version banner (the author, 2026-12-01); Features gains the NAME
       of each new feature (a detail only if needed; small things stay in the change note). Volumetric
       Weather's format (Requirements / How to use / Features / Performance / Compatibility / Source
       code / Reporting a bug), within 8000 characters Steam's way. The compatibility lines CLAUDE.md
@@ -184,7 +188,7 @@ Share button can appear -- then by hand:
 2. Launch the game and load a city on that build; Claude reads the log.
 3. Content Manager → **Mods** → Flag Maker: the button must read **UPDATE**. If it reads
    **Share**: STOP -- that is the local copy, and it would make a second item.
-4. The description (its new banner) and the new change note pasted in; **Update**.
+4. The description (if it changed) and the new change note pasted in; **Update**.
 5. The Steam page still shows ONE item (3846794625), with the new change note.
 
 ## 7. After publishing

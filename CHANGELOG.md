@@ -7,6 +7,8 @@ it with the exact build. The version is `Mod.Version` in `RealFlag/Mod.cs` (0.x 
 development). On the Steam Workshop:
 [Flag Maker](https://steamcommunity.com/sharedfiles/filedetails/?id=3846794625).
 
+## 1.0.2 — unreleased
+
 ## 1.0.1 — 2026-12-01
 
 ### New
