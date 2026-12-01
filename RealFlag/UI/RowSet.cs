@@ -55,6 +55,9 @@ namespace RealFlag.UI
         /// <summary>The lock between the Width and Height sliders (Row.Locked): the room it takes before them, its size.</summary>
         private const float LockRoom = 30f, LockSize = 22f, LockIcon = 14f;
 
+        /// <summary>A row name's capitals' middle below its label's top, UI units (measured in game, Frosted, 2026-12-01).</summary>
+        private const float NameCapsMiddle = 5f;
+
         /// <summary>An IconButtons row's buttons: their height, the gap between them, the icon's size.</summary>
         private const float IconButtonHeight = 28f, IconButtonGap = 6f, IconButtonIcon = 16f;
 
@@ -1250,11 +1253,14 @@ namespace RealFlag.UI
         /// </summary>
         private void AddLock(UIPanel page, Row row, float y, float x, Control control)
         {
-            // Right after the Width row's name, on its middle (the author's pick, 2026-11-30, after
-            // the icon between the two rows looked wrong in game twice): the names' column has the
-            // lock's room (Row.Locked), so it never reaches the slider.
-            float rowHeight = _ui.RowHeight;
-            float top = y + Mathf.Round(0.5f * (rowHeight - LockSize));
+            // Right after the Width row's name, level with its capitals (the author's pick, 2026-11-30,
+            // after the icon between the two rows looked wrong in game twice): the names' column has
+            // the lock's room (Row.Locked), so it never reaches the slider. Centred on the row's middle
+            // it sat 4 units below the name (his screenshot, 2026-12-01: "not perfectly aligned"); the
+            // capitals' middle is NameCapsMiddle below the name label's top.
+            UILabel name = control.Slider != null ? control.Slider.Name : null;
+            float nameTop = name != null ? name.relativePosition.y : y + 8f;
+            float top = Mathf.Round(nameTop + NameCapsMiddle - 0.5f * LockSize);
             x = Mathf.Min(Mathf.Ceil(_ui.NameWidth(row.Label)) + 2f, x + LockRoom - LockSize - 4f);
 
             // The rows' reset icon's button (the library's: no box, a soft square on hover), its glyph the lock.
