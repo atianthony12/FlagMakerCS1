@@ -1804,7 +1804,10 @@ namespace RealFlag.UI
             });
         }
 
-        /// <summary>A window's Flagpole button: its words say what the pole is; a click opens the popup's page for it, beside the window (<paramref name="beside"/>, a UI component's name).</summary>
+        /// <summary>
+        /// A window's Flagpole button: its words say what the pole is; a click opens the popup's page for it, beside the window (<paramref name="beside"/>, a UI component's name).
+        /// Hidden for a flag hoisted from its top, which has no pole (the author, 2026-12-01: "hide the flagpole button, it's not needed").
+        /// </summary>
         private static void AddPoleButton(PanelPage tab, PanelPage popup, string id, string beside, IntSetting pole, FloatSetting height, IntSetting ropes,
                                           FloatSetting tilt, FloatSetting lean, IntSetting hoistedFrom, Func<bool> enabled)
         {
@@ -1816,6 +1819,7 @@ namespace RealFlag.UI
                 ButtonText = PoleSummary(pole, height, ropes, tilt, lean, hoistedFrom),
                 OnClick = () => PolePanel.Toggle(popup, Component(beside)),
                 Enabled = enabled,
+                ShownWhile = () => hoistedFrom == null || hoistedFrom.value != FlagHoist.Top,
             });
         }
 

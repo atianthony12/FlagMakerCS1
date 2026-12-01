@@ -77,11 +77,21 @@ namespace RealFlag.UI
             _instance = null;
         }
 
-        /// <summary>Re-reads its controls, if it is open (the panel's refresh calls it).</summary>
+        /// <summary>
+        /// Re-reads its controls, if it is open (the panel's refresh calls it). Closes instead once its
+        /// flag is hoisted from the top: the window's Flagpole button is hidden then (2026-12-01).
+        /// </summary>
         public static void RefreshOpen()
         {
             if (_instance != null && _instance.isVisible && _instance._rows != null)
             {
+                IntSetting hoistedFrom = _instance._page == PanelPage.PoleNew ? Settings.NewHoistedFrom : Settings.SelHoistedFrom;
+                if (hoistedFrom.value == Flags.FlagHoist.Top)
+                {
+                    Close();
+                    return;
+                }
+
                 _instance.Relayout();
                 _instance._rows.RefreshValues();
             }

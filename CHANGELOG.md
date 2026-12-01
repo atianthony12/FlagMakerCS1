@@ -44,6 +44,7 @@ development). On the Steam Workshop:
 - **Back plate** is now **Keep off walls**, with a tooltip saying what it does.
 - **Lock width and height** is a lock icon beside the Width slider's name.
 - **Cut depth** shows only for a shape that has a cut.
+- **The Flagpole button** is hidden for a flag hoisted from its top, which has no pole.
 - The selected flag's **Go to**, **Copy** and **Delete** are smaller, in one row, with icons.
 - **No more duplicate flags among the countries**: United States Minor Outlying Islands, Bouvet
   Island, Svalbard and Jan Mayen and Saint Martin are gone, each another country's flag a second
