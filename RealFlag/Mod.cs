@@ -24,7 +24,7 @@ namespace RealFlag
         /// fix, the second for new features). Also the first three parts of the assembly version
         /// (Properties/AssemblyInfo.cs). 0.x: not on the Workshop yet.
         /// </summary>
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
 
         /// <summary>The mods list and the options page show the version after the name, so a report can say which build it was.</summary>
         public string Name => DisplayName + " " + Version;

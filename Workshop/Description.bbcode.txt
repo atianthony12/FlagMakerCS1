@@ -1,3 +1,6 @@
+[h1]Version 1.0.1: your own presets and a fill color for pictures[/h1]
+Save your own flag setups as presets, and fill your pictures' see-through parts with one color. Check the Change Notes to see all the changes.
+
 Fully animated and customizable flags. Supports custom images (with cropping and adjusting), comes with all UN countries' flags, and a simple pattern creator.
 
 [hr][/hr]
@@ -18,9 +21,9 @@ It makes perfect sense for this mod to be available in the Asset Editor so you c
 [list]
 [*]250+ countries flags (including EU, UN)
 [*]Simple pattern creator
-[*]Add your own flag picture
+[*]Add your own flag picture, with a [b]fill color[/b] for its see-through parts (new in v1.0.1)
 [*]Flags can be up to 30m wide/tall, hoisted from the side or the top
-[*]Presets: With pole, Hanging on wall and Banner as a quick way to make the flag you want
+[*]Presets: With pole, Hanging on wall and Banner as a quick way to make the flag you want, and [b]your own presets[/b] (new in v1.0.1)
 [*]Wear and tear, and dirt
 [*]Draggable as Props with [b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=1619685021]Move It[/url][/b], and can be placed in a line or circle with [b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=2956939040]Line Tool[/url][/b]
 [/list]

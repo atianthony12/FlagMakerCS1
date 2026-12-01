@@ -7,7 +7,7 @@ it with the exact build. The version is `Mod.Version` in `RealFlag/Mod.cs` (0.x 
 development). On the Steam Workshop:
 [Flag Maker](https://steamcommunity.com/sharedfiles/filedetails/?id=3846794625).
 
-## 1.0.1 — unreleased
+## 1.0.1 — 2026-12-01
 
 ### New
 
@@ -49,6 +49,10 @@ development). On the Steam Workshop:
 - **No more duplicate flags among the countries**: United States Minor Outlying Islands, Bouvet
   Island, Svalbard and Jan Mayen and Saint Martin are gone, each another country's flag a second
   time. A flag that had one is now that country's: the United States, Norway or France.
+
+### Fixed
+
+- Your saved patterns are no longer written over when `FlagMaker\Patterns.xml` could not be read.
 
 ## 1.0.0 — 2026-11-27
 
