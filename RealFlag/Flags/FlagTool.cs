@@ -1442,10 +1442,14 @@ namespace RealFlag.Flags
                 FlagEntry entry;
                 if (r != null && r.TryGet(prop, out entry))
                 {
+                    // Edit flags after placing (off by default, the author 2026-12-01): selected to
+                    // edit; else the panel back on the list of flags, nothing selected.
                     _awaitingPlaced = false;
-                    Log.Msg("flags: flag #" + prop + " placed: the New flag window closes and it is selected");
+                    bool edit = Settings.EditPlaced != null && Settings.EditPlaced.value;
+                    Log.Msg("flags: flag #" + prop + " placed: the New flag window closes" + (edit ? " and it is selected" : ", back to the list"));
                     UI.NewFlagPanel.Close();
-                    FlagEditor.Select(prop);
+                    if (edit)
+                        FlagEditor.Select(prop);
                     UI.FlagsPanel.ShowExisting();
                     return true;
                 }

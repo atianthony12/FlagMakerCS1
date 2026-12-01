@@ -78,6 +78,13 @@ namespace RealFlag
         public static BoolSetting FreezeDesigning { get; private set; }
 
         /// <summary>
+        /// A flag just placed is selected, to edit at once (the author, 2026-12-01: "When placing, go
+        /// to Edit mode. It should be off by default"). Off: the New flag window closes and the panel
+        /// comes back on the list of flags, nothing selected (FlagTool.AwaitPlaced).
+        /// </summary>
+        public static BoolSetting EditPlaced { get; private set; }
+
+        /// <summary>
         /// How wet the flags get in the rain, 0..1 of the game's ground wetness (the author,
         /// 2026-11-11: "in rain, the flags look too wet ... by default it's around 10-20%"): the
         /// shader's RFWetness times this (_RFWetScale, set every frame by FlagRenderer.SetSun).
@@ -447,6 +454,7 @@ namespace RealFlag
             public const int PanelSkin = 3;
             public const bool FreezeWhenPaused = true;
             public const bool FreezeDesigning = true;
+            public const bool EditPlaced = false;
 
             /// <summary>15% of the ground's wetness (the author: "by default it's around 10-20%"; all of it before 2026-11-11).</summary>
             public const float RainWetness = 0.15f;
@@ -655,6 +663,7 @@ namespace RealFlag
                 PanelSkin = new IntSetting("PanelSkin", Defaults.PanelSkin);
                 FreezeWhenPaused = new BoolSetting("FreezeWhenPaused", Defaults.FreezeWhenPaused);
                 FreezeDesigning = new BoolSetting("FreezeDesigning", Defaults.FreezeDesigning);
+                EditPlaced = new BoolSetting("EditPlaced", Defaults.EditPlaced);
                 RainWetness = new FloatSetting("RainWetness", Defaults.RainWetness);
                 ClothDetail = new IntSetting("ClothDetail", Defaults.ClothDetail);
                 SelfCollision = new BoolSetting("SelfCollision", Defaults.SelfCollision);

@@ -504,6 +504,7 @@
   <String key="Group.Flags">Flags</String>
   <String key="FreezeWhenPaused.Label">Freeze flags when paused</String>
   <String key="FreezeDesigning.Label">Freeze flags when creating or editing</String>
+  <String key="EditPlaced.Label">Edit flags after placing</String>
   <String key="RainWetness.Label">Wet in the rain</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->

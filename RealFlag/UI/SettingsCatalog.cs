@@ -2531,6 +2531,18 @@ namespace RealFlag.UI
                 AfterChange = State("the flag being placed or edited is held flat", OnOff(Settings.FreezeDesigning)),
             });
 
+            // A placed flag selected to edit, or back to the list (the author, 2026-12-01: "When
+            // placing, go to Edit mode. It should be off by default").
+            Add(new Row
+            {
+                Kind = RowKind.Toggle,
+                Panel = PanelPage.Settings,
+                Options = OptionsPage.General,
+                Bool = Settings.EditPlaced,
+                DefaultBool = Settings.Defaults.EditPlaced,
+                AfterChange = State("a placed flag is selected to edit", OnOff(Settings.EditPlaced)),
+            });
+
             // Wet in the rain (the author, 2026-11-11: "in rain, the flags look too wet. Maybe we can
             // have a slider in the Settings tab, and by default it's around 10-20%"): the share of
             // the game's ground wetness the cloth takes (the shader's _RFWetScale).

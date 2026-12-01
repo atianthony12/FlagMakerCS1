@@ -479,6 +479,7 @@
   <String key="Group.Flags">旗帜</String>
   <String key="FreezeWhenPaused.Label">暂停时冻结旗帜</String>
   <String key="FreezeDesigning.Label">创建或编辑时冻结旗帜</String>
+  <String key="EditPlaced.Label">放置后编辑旗帜</String>
   <String key="RainWetness.Label">雨中湿润</String>
 
   <!-- On the options page and in the in-game panel's Settings tab. -->

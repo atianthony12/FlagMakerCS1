@@ -6,10 +6,11 @@
 [*][b]Fill color[/b] for your pictures' see-through parts: pick [i]Color[/i] under [i]Transparency[/i] in the Image window. It starts as the picture's main color; change it with the color picker or the eyedropper.
 [*][b]Freeze flags when creating or editing[/b]: the flag you are placing or editing is held flat so you see its whole design. On by default, Settings tab.
 [*][b]Snapping[/b]: turn it off in the New flag window to always place flags on the ground.
+[*][b]Edit flags after placing[/b]: the flag you place is selected, ready to change or move. Off by default, Settings tab.
 [/list]
 [b]Changed[/b]
 [list]
-[*]Placing a flag now closes the New flag window and selects the new flag.
+[*]Placing a flag now closes the New flag window and shows your flags again.
 [*]The [i]Preset[/i] row has [i]Save[/i], [i]Save as[/i] and [i]Delete[/i] buttons, and no [i]Custom[/i] entry: a changed setup shows [i](unsaved preset)[/i].
 [*]The Flagpole window is in folding sections. Its button is hidden for a flag hoisted from its top.
 [*][i]Show flag[/i] is now [i]Color[/i]: a picture's see-through parts show one color instead of the flag's pattern.

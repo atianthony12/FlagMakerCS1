@@ -33,16 +33,16 @@ one program at a time). It never builds under a running game, dry run or not: th
 Without `-DryRun` it copies the five files into the subscribed Workshop folder, reads them back,
 and parks the local copy (`$workshopId` in the script is set: 3846794625).
 
-## Open for 1.0.1 (as of 2026-11-30)
+## Open for 1.0.1 (as of 2026-12-01)
 
-- `Mod.Version` is still 1.0.0 (a tag already: release.ps1 refuses it) -> 1.0.1.
-- `CHANGELOG.md` says `## 1.0.1 — unreleased`: dated when the build is final.
-- `Workshop/ChangeNotes/1.0.1.bbcode.txt` is not written yet; `Workshop/Description.bbcode.txt`
-  still carries 1.0.0's version banner.
-- No shader or bundle changed since 1.0.0 (the three bundles are 2026-11-27's; release.ps1's hash
-  check proves it). The Metal, AMD and Dynamic Resolution gates run all the same.
-- CLAUDE.md's "To see" lists for the rounds since 1.0.0, seen with ONE copy running (the
-  Workshop copy disabled, or the dev copy parked).
+- Released on GitHub on 2026-12-01 and pulled the same hour for one or two fixes: the release and
+  the tag `v1.0.1` are deleted, 1.0.0 is Latest again. `Mod.Version` is 1.0.1 already, the change
+  note and the description's banner are written; `CHANGELOG.md` is back to `— unreleased`: dated
+  again when the build is final, and the change note gets any fix.
+- That run of release.ps1 passed every step (Metal 55 programs, AMD 275 on five chips with no
+  spills, Dynamic Resolution 0.0114 / 0.0030 / 0 on D3D11 and OpenGL Core). It staged build
+  1.0.1.19087 in the subscribed folder, which still holds it; the next real run copies over it.
+  The local copy is back in `Addons\Mods\RealFlag` (two copies load if the Workshop item is enabled).
 
 ## Where each piece lives
 

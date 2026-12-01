@@ -296,7 +296,21 @@ namespace RealFlag.UI
         {
             base.Update();
 
-            if (!isVisible || Time.realtimeSinceStartup < _nextRefreshTime)
+            if (!isVisible)
+                return;
+
+            // With the flag tool out the panel holds the focus while nothing else does, as the New
+            // flag window does, so Esc comes to it and never to the game's pause menu. Taking it only
+            // as Esc goes down (CatchEscape) missed the first Esc after a flag was placed and
+            // selected (the author, 2026-12-01: "when pressing Esc, it opens the game's Pause menu
+            // rather than exit edit mode"; the log: the selection let go, no "Esc:" line). A text
+            // field or picker keeps the focus it has; unused keys still reach the game's shortcuts.
+            // A component focused but hidden (the New flag window just closed) holds it for no one.
+            UIComponent focused = UIView.activeComponent;
+            if (FlagTool.IsOut && (focused == null || !focused.isVisible) && !UIView.HasModalInput())
+                Focus();
+
+            if (Time.realtimeSinceStartup < _nextRefreshTime)
                 return;
 
             _nextRefreshTime = Time.realtimeSinceStartup + RefreshInterval;

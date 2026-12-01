@@ -7,7 +7,7 @@ it with the exact build. The version is `Mod.Version` in `RealFlag/Mod.cs` (0.x 
 development). On the Steam Workshop:
 [Flag Maker](https://steamcommunity.com/sharedfiles/filedetails/?id=3846794625).
 
-## 1.0.1 — 2026-12-01
+## 1.0.1 — unreleased
 
 ### New
 
@@ -28,11 +28,13 @@ development). On the Steam Workshop:
   eyedropper.
 - **The selected flag has a Preset row too**, the same as the New flag window's: a preset sets the
   flag's hang, pole and size in one undo step, never its design.
+- **Edit flags after placing** (off by default; the Settings tab and the options page): the flag
+  you just placed is selected, ready to change or move.
 
 ### Changed
 
-- **Placing a flag selects it**: the New flag window closes and the flag you just placed is
-  selected, ready to change or move. Click **+ New flag** again for the next one.
+- **Placing a flag closes the New flag window** and the panel shows your flags again (with **Edit
+  flags after placing** on, the new flag is selected). Click **+ New flag** again for the next one.
 - **The Preset row**: no more **Custom** entry. Change a preset of yours and it shows "(not saved)"
   after its name; change a built-in one and it shows **(unsaved preset)**. **Save**, **Save as** and
   **Delete** sit beside the dropdown. Picking another preset asks first when your setup isn't saved;
