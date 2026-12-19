@@ -67,7 +67,6 @@ namespace RealFlag.UI
         private ModsLibCS1.UI.SliderRow _zoom;
         private UIButton _fill, _whole, _turn, _shape, _cut, _through;
         private readonly List<UIComponent> _cropParts = new List<UIComponent>();
-        private readonly List<UIComponent> _alphaParts = new List<UIComponent>();
 
         // Under Color: the fill color's row (shown only then), and Done under it or in its place.
         private UILabel _fillName;
@@ -86,7 +85,7 @@ namespace RealFlag.UI
         private bool _refreshing;
         private bool _thumbsWanted;
         private float _nextScan;
-        private bool _enabled = true, _cropEnabled = true, _alphaEnabled = true;
+        private bool _enabled = true, _cropEnabled = true;
 
         /// <summary>Until then the view is drawn at the UI's pixels (a drag, the wheel, the slider moving it), then sharp again.</summary>
         private float _quickUntil;
@@ -301,20 +300,21 @@ namespace RealFlag.UI
             y += 34f;
 
             // What its see-through parts do: cut out, or the fill color shows (the author, 2026-11-30:
-            // "Transparency", on one line; "Show flag" became "Color").
+            // "Transparency", on one line; "Show flag" became "Color"). On for every picture, a JPG
+            // too (the author, 2026-12-19): the fill also shows round one that leaves some of the flag bare.
             float left = Margin + NameWidth + 2f;
             _seeThrough = _ui.AddName(this, Localization.Get("Image.SeeThrough"), new Vector3(Margin, y + 4f), NameWidth);
             float half = (Inner - NameWidth - 2f - 6f) * 0.5f;
             _cut = _ui.AddButton(this, Localization.Get("Image.Cut"), new Vector2(half, 26f), new Vector3(left, y));
             _cut.eventClick += (component, e) =>
             {
-                if (_target != null && _alphaEnabled)
+                if (_target != null && _cropEnabled)
                     _target.SetAlpha(FlagImageAlpha.Cut);
             };
             _through = _ui.AddButton(this, Localization.Get("Image.Through"), new Vector2(half, 26f), new Vector3(left + half + 6f, y));
             _through.eventClick += (component, e) =>
             {
-                if (_target == null || !_alphaEnabled || _target.Alpha.value == FlagImageAlpha.Through)
+                if (_target == null || !_cropEnabled || _target.Alpha.value == FlagImageAlpha.Through)
                     return;
 
                 // The fill starts as the picture's own most common colour (the author: "by default,
@@ -322,9 +322,9 @@ namespace RealFlag.UI
                 _target.SetAlpha(FlagImageAlpha.Through);
                 AutoFill();
             };
-            _alphaParts.Add(_seeThrough);
-            _alphaParts.Add(_cut);
-            _alphaParts.Add(_through);
+            _cropParts.Add(_seeThrough);
+            _cropParts.Add(_cut);
+            _cropParts.Add(_through);
             y += 34f;
 
             // Under Color: the fill color -- its swatch opens the colour picker (the author: "let's
@@ -335,7 +335,7 @@ namespace RealFlag.UI
             _fillSwatch = FlagWidgets.AddSwatch(this, new Vector2(Inner - NameWidth - 2f - DropperWidth - 6f, 22f), new Vector3(left, y + 2f), 0xFFFFFFu);
             _fillSwatch.eventClick += (component, e) =>
             {
-                if (_target == null || !_alphaEnabled)
+                if (_target == null || !_cropEnabled)
                     return;
                 SetDropping(false);
                 ColourPicker.Toggle(_target.FillRow, this);
@@ -348,12 +348,12 @@ namespace RealFlag.UI
                 FlagWidgets.AddIcon(_dropper, "icon-pipette", new Vector3(6f, 5f), 16f);
             _dropper.eventClick += (component, e) =>
             {
-                if (_target != null && _alphaEnabled && _cropEnabled)
+                if (_target != null && _cropEnabled)
                     SetDropping(!_dropping);
             };
-            _alphaParts.Add(_fillName);
-            _alphaParts.Add(_fillSwatch);
-            _alphaParts.Add(_dropper);
+            _cropParts.Add(_fillName);
+            _cropParts.Add(_fillSwatch);
+            _cropParts.Add(_dropper);
 
             _done = _ui.AddButton(this, Localization.Get("Picker.Done"), new Vector2(Inner, 28f), new Vector3(Margin, y));
             _done.eventClick += (component, e) => Hide();
@@ -415,7 +415,8 @@ namespace RealFlag.UI
 
         /// <summary>
         /// Under Color, the fill set to the picture's most common colour (PictureColour, on the
-        /// panel's copy of it): when Color is picked, or another picture with see-through parts is.
+        /// panel's copy of it): when Color is picked, or another picture is. For
+        /// one with no see-through parts too (a JPG): the fill shows where it leaves the flag bare.
         /// </summary>
         private void AutoFill()
         {
@@ -423,10 +424,6 @@ namespace RealFlag.UI
                 return;
 
             string name = _target.Name;
-            FlagImageFolder.Entry entry = name.Length > 0 ? FlagImageFolder.Find(name) : null;
-            if (entry != null && entry.Readable && !entry.Alpha)
-                return; // nothing see-through: the fill never shows (and is the pattern's Color 1)
-
             Texture2D preview = name.Length > 0 ? FlagImages.UserPreview(name) : null;
             Color32[] pixels = PixelsOf(preview);
             uint rgb;
@@ -705,8 +702,6 @@ namespace RealFlag.UI
             bool enabled = _target.IsEnabled;
             Texture2D preview = name.Length > 0 ? FlagImages.UserPreview(name) : null;
             bool crop = enabled && preview != null;
-            FlagImageFolder.Entry entry = name.Length > 0 ? FlagImageFolder.Find(name) : null;
-            bool alpha = crop && (entry == null || !entry.Readable || entry.Alpha);
 
             // The lit row follows the design (a pick, a country chosen instead, another flag selected).
             if (enabled != _enabled || !string.Equals(name, _listedChosen, StringComparison.OrdinalIgnoreCase))
@@ -717,7 +712,6 @@ namespace RealFlag.UI
             }
 
             SetEnabled(_cropParts, crop, ref _cropEnabled);
-            SetEnabled(_alphaParts, alpha, ref _alphaEnabled);
 
             _refreshing = true;
             try
@@ -742,7 +736,7 @@ namespace RealFlag.UI
             PanelLook.SetLit(_ui, _through, through);
             ShowFill(through);
             FlagWidgets.SetSwatch(_fillSwatch, (uint)_target.Colour1.value);
-            if (_dropping && (!through || !alpha))
+            if (_dropping && (!through || !crop))
                 SetDropping(false);
 
             Draw(_dragging || _quickUntil > 0f);

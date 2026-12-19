@@ -9,6 +9,12 @@ development). On the Steam Workshop:
 
 ## 1.0.2 — unreleased
 
+### Fixed
+
+- **Transparency** in the Image window is there for every picture, not only one that can have
+  see-through parts: with a JPG zoomed out so it doesn't cover the whole flag, pick **Color** to
+  choose the color around it.
+
 ## 1.0.1 — 2026-12-01
 
 ### New
